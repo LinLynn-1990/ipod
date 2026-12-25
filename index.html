@@ -808,6 +808,56 @@
       cursor: pointer;
     }
 
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap .input-field {
+      padding-right: 38px;
+    }
+
+    .input-clear-btn {
+      position: absolute;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #d8d8e0;
+      font-size: 14px;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .input-clear-btn.show {
+      display: inline-flex;
+    }
+
+    .btn-delete-muted {
+      width: 100%;
+      background: transparent;
+      border: 1px solid #303038;
+      color: #8f909c;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 2px;
+    }
+
+    .btn-delete-muted:active {
+      background: #1a1a20;
+      color: #b8b8c4;
+    }
+
     .btn-danger {
       flex: 1;
       background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
@@ -1066,11 +1116,11 @@
   </div>
 
 
-  <!-- Modal Đổi tên Playlist -->
+  <!-- Modal Chỉnh sửa Playlist (Server + Tên + Link + Xoá xám) -->
   <div class="modal-backdrop" id="renameModal">
     <div class="sheet" style="min-height:auto;">
       <div class="sheet-head">
-        <span>Đổi tên Playlist</span>
+        <span>Chỉnh sửa Playlist</span>
         <button class="circle-icon-btn" id="closeRenameBtn" title="Đóng" aria-label="Đóng">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -1078,11 +1128,22 @@
           </svg>
         </button>
       </div>
-      <input class="input-field" id="renameInput" type="text" placeholder="Nhập tên playlist mới" />
+      <select class="input-field" id="editServerSelect" style="appearance:auto;">
+        <option value="https://ipod-mbox.onrender.com">Server: Mbox (ipod-mbox.onrender.com)</option>
+        <option value="custom">Tự nhập server khác...</option>
+      </select>
+      <input class="input-field" id="editCustomServerInput" type="url" style="display:none;" placeholder="https://ten-server-cua-ban.onrender.com" />
+      <input class="input-field" id="renameInput" type="text" placeholder="Tên playlist" />
+      <div class="input-wrap">
+        <input class="input-field" id="editUrlInput" type="url" placeholder="Link playlist YouTube" />
+        <button type="button" class="input-clear-btn" id="clearEditUrlBtn" title="Xoá nhanh link" aria-label="Xoá nhanh link">×</button>
+      </div>
+      <div class="note" id="editStatusMsg" style="color:#ffe285; display:none;"></div>
       <div class="confirm-row">
         <button class="btn-ghost" id="cancelRenameBtn">Hủy</button>
-        <button class="action-btn-save" id="saveRenameBtn" style="flex:1;">Lưu tên</button>
+        <button class="action-btn-save" id="saveRenameBtn" style="flex:1;">Lưu thay đổi</button>
       </div>
+      <button type="button" class="btn-delete-muted" id="deleteFromEditBtn">Xoá playlist này</button>
     </div>
   </div>
 
@@ -1723,15 +1784,7 @@
                 <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
               </svg>
             </button>
-            <button class="pl-mini-btn danger" data-action="delete" title="Xoá playlist" aria-label="Xoá">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                <path d="M10 11v6"></path>
-                <path d="M14 11v6"></path>
-                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-              </svg>
-            </button>
+
           </div>
         `;
         card.onclick = (e) => {
@@ -2109,16 +2162,61 @@
 
         const renameModal = document.getElementById('renameModal');
     const renameInput = document.getElementById('renameInput');
+    const editServerSelect = document.getElementById('editServerSelect');
+    const editCustomServerInput = document.getElementById('editCustomServerInput');
+    const editUrlInput = document.getElementById('editUrlInput');
+    const clearEditUrlBtn = document.getElementById('clearEditUrlBtn');
+    const editStatusMsg = document.getElementById('editStatusMsg');
     const confirmDeleteModal = document.getElementById('confirmDeleteModal');
     const confirmDeleteText = document.getElementById('confirmDeleteText');
+
+    function syncClearBtn() {
+      const hasText = editUrlInput.value.trim().length > 0;
+      clearEditUrlBtn.classList.toggle('show', hasText && document.activeElement === editUrlInput);
+    }
+
+    editUrlInput.addEventListener('focus', syncClearBtn);
+    editUrlInput.addEventListener('input', syncClearBtn);
+    editUrlInput.addEventListener('blur', () => {
+      setTimeout(() => clearEditUrlBtn.classList.remove('show'), 140);
+    });
+    clearEditUrlBtn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      editUrlInput.value = '';
+      editUrlInput.focus();
+      syncClearBtn();
+    });
+
+    editServerSelect.addEventListener('change', () => {
+      if (editServerSelect.value === 'custom') {
+        editCustomServerInput.style.display = 'block';
+        editCustomServerInput.focus();
+      } else {
+        editCustomServerInput.style.display = 'none';
+      }
+    });
 
     function openRenameModal(plId) {
       const pl = playlists.find(p => p.id === plId);
       if (!pl) return;
       pendingRenameId = plId;
-      renameInput.value = pl.name;
+      renameInput.value = pl.name || '';
+      editUrlInput.value = pl.url || '';
+      editStatusMsg.style.display = 'none';
+
+      const plBase = (pl.apiBase || localStorage.getItem(API_BASE_KEY) || DEFAULT_MBOX).trim().replace(/\/$/, '');
+      if (plBase === DEFAULT_MBOX) {
+        editServerSelect.value = DEFAULT_MBOX;
+        editCustomServerInput.style.display = 'none';
+        editCustomServerInput.value = '';
+      } else {
+        editServerSelect.value = 'custom';
+        editCustomServerInput.style.display = 'block';
+        editCustomServerInput.value = plBase;
+      }
+
       renameModal.classList.add('open');
-      setTimeout(() => renameInput.focus(), 50);
+      syncClearBtn();
     }
 
     function closeRenameModal() {
@@ -2128,16 +2226,59 @@
 
     document.getElementById('closeRenameBtn').onclick = closeRenameModal;
     document.getElementById('cancelRenameBtn').onclick = closeRenameModal;
-    document.getElementById('saveRenameBtn').onclick = () => {
-      const pl = playlists.find(p => p.id === pendingRenameId);
-      const newName = renameInput.value.trim();
-      if (pl && newName) {
-        pl.name = newName;
-        savePlaylists();
-        showPlaylistsView();
-        render();
-      }
+    document.getElementById('deleteFromEditBtn').onclick = () => {
+      const idToDelete = pendingRenameId;
       closeRenameModal();
+      if (idToDelete) openDeleteModal(idToDelete);
+    };
+
+    document.getElementById('saveRenameBtn').onclick = async () => {
+      const pl = playlists.find(p => p.id === pendingRenameId);
+      if (!pl) return closeRenameModal();
+
+      const newName = renameInput.value.trim();
+      let newUrl = editUrlInput.value.trim();
+      const iframeMatch = newUrl.match(/src=["']([^"']+)["']/i);
+      if (iframeMatch) newUrl = iframeMatch[1];
+
+      const chosenBase = (editServerSelect.value === 'custom'
+        ? editCustomServerInput.value.trim()
+        : editServerSelect.value).replace(/\/$/, '');
+
+      if (chosenBase) {
+        pl.apiBase = chosenBase;
+        localStorage.setItem(API_BASE_KEY, chosenBase);
+      }
+      if (newName) pl.name = newName;
+
+      // Chỉ kéo lại danh sách từ YouTube nếu người dùng thực sự đổi link mới
+      if (newUrl && newUrl !== pl.url) {
+        const saveBtn = document.getElementById('saveRenameBtn');
+        saveBtn.disabled = true;
+        editStatusMsg.textContent = 'Đang cập nhật danh sách bài từ link mới...';
+        editStatusMsg.style.display = 'block';
+        try {
+          const base = chosenBase || getApiBase();
+          const res = await fetch(`${base}/api/playlist?url=${encodeURIComponent(newUrl)}`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Không lấy được playlist');
+          pl.url = newUrl;
+          pl.tracks = data.tracks;
+          if (!newName && data.title) pl.name = data.title;
+        } catch (err) {
+          editStatusMsg.textContent = 'Lỗi: ' + (err.message || 'Không kết nối được server nhạc.');
+          saveBtn.disabled = false;
+          return;
+        } finally {
+          saveBtn.disabled = false;
+        }
+      }
+
+      savePlaylists();
+      closeRenameModal();
+      if (activePlId === pl.id) buildQueue(false);
+      else render();
+      showPlaylistsView();
     };
 
     function openDeleteModal(plId) {
