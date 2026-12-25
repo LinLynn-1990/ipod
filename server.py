@@ -1,10 +1,11 @@
 import os
+import urllib.request
 from pathlib import Path
 from typing import List, Dict, Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, StreamingResponse
 import yt_dlp
 
 app = FastAPI(title="Personal MP3 YouTube Audio Proxy")
@@ -81,7 +82,7 @@ def get_playlist(url: str = Query(..., description="YouTube playlist or video UR
 
 
 @app.get("/api/stream")
-def stream_audio(id: str = Query(..., description="YouTube video ID")):
+def stream_audio(request: Request, id: str = Query(..., description="YouTube video ID")):
     video_url = f"https://www.youtube.com/watch?v={id}"
     # Ưu tiên m4a (AAC) nhẹ ~45-55 MB/giờ và tương thích gốc 100% với Safari iOS
     ydl_opts = {
@@ -100,7 +101,50 @@ def stream_audio(id: str = Query(..., description="YouTube video ID")):
     if not stream_url:
         raise HTTPException(status_code=404, detail="Không tìm thấy link âm thanh")
 
-    return RedirectResponse(url=stream_url, status_code=302)
+    # Proxy trực tiếp dữ liệu âm thanh qua server.py để tránh lỗi 403 khác IP từ YouTube
+    req_headers = {
+        "User-Agent": info.get("http_headers", {}).get(
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        )
+    }
+    range_header = request.headers.get("range")
+    if range_header:
+        req_headers["Range"] = range_header
+
+    req = urllib.request.Request(stream_url, headers=req_headers)
+    try:
+        upstream = urllib.request.urlopen(req, timeout=20)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Không phát được luồng âm thanh: {exc}")
+
+    status_code = getattr(upstream, "status", 200)
+    resp_headers = {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "no-store",
+    }
+    for h in ("Content-Length", "Content-Range"):
+        val = upstream.headers.get(h)
+        if val:
+            resp_headers[h] = val
+    content_type = upstream.headers.get("Content-Type", "audio/mp4")
+
+    def iter_bytes():
+        try:
+            while True:
+                chunk = upstream.read(65536)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            upstream.close()
+
+    return StreamingResponse(
+        iter_bytes(),
+        status_code=status_code,
+        media_type=content_type,
+        headers=resp_headers,
+    )
 
 
 if __name__ == "__main__":

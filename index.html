@@ -425,6 +425,51 @@
       box-shadow: 0 0 8px rgba(255, 224, 125, 0.65);
     }
 
+    .vol-overlay {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(5, 22, 40, 0.88);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffe694;
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .vol-overlay.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .vol-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .vol-fill {
+      height: 100%;
+      width: 80%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #7dd3fc 0%, #ffe68f 100%);
+      transition: width 0.08s linear;
+    }
+
     .time-row {
       display: flex;
       justify-content: space-between;
@@ -926,6 +971,15 @@
               <span id="timeDur">03:45</span>
             </div>
           </div>
+        </div>
+        <div class="vol-overlay" id="volOverlay" aria-live="polite">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <div class="vol-track"><div class="vol-fill" id="volFill"></div></div>
+          <span id="volPct">80%</span>
         </div>
       </div>
 
@@ -1810,6 +1864,81 @@
       }
       render();
     });
+
+    audioPlayer.addEventListener('error', () => {
+      if (audioPlayer.src) {
+        lcdStatus.textContent = '⚠ LỖI PHÁT NHẠC';
+      }
+    });
+
+    // Xoay tròn vòng xanh (như iPod Classic) để tăng / giảm âm lượng
+    const clickWheel = document.querySelector('.click-wheel');
+    const volOverlay = document.getElementById('volOverlay');
+    const volFill = document.getElementById('volFill');
+    const volPct = document.getElementById('volPct');
+    const VOL_KEY = 'cassette_volume';
+    let volume = parseFloat(localStorage.getItem(VOL_KEY));
+    if (!Number.isFinite(volume)) volume = 0.8;
+    audioPlayer.volume = Math.min(1, Math.max(0, volume));
+
+    let volHideTimer = null;
+    let wheelDragging = false;
+    let lastWheelAngle = null;
+
+    function showVolumeBar() {
+      const pct = Math.round(volume * 100);
+      volFill.style.width = `${pct}%`;
+      volPct.textContent = `${pct}%`;
+      volOverlay.classList.add('show');
+      clearTimeout(volHideTimer);
+      volHideTimer = setTimeout(() => volOverlay.classList.remove('show'), 1400);
+    }
+
+    function setVolume(val) {
+      volume = Math.min(1, Math.max(0, val));
+      audioPlayer.volume = volume;
+      localStorage.setItem(VOL_KEY, String(volume));
+      showVolumeBar();
+    }
+
+    function getPointerAngle(e) {
+      const rect = clickWheel.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const pt = e.touches ? e.touches[0] : e;
+      return Math.atan2(pt.clientY - cy, pt.clientX - cx);
+    }
+
+    function startWheelRotate(e) {
+      if (e.target.closest('.center-btn') || e.target.closest('.wheel-btn')) return;
+      wheelDragging = true;
+      lastWheelAngle = getPointerAngle(e);
+    }
+
+    function moveWheelRotate(e) {
+      if (!wheelDragging || lastWheelAngle === null) return;
+      const ang = getPointerAngle(e);
+      let delta = ang - lastWheelAngle;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      if (Math.abs(delta) > 0.04) {
+        setVolume(volume + delta * 0.28);
+        lastWheelAngle = ang;
+      }
+      if (e.cancelable) e.preventDefault();
+    }
+
+    function endWheelRotate() {
+      wheelDragging = false;
+      lastWheelAngle = null;
+    }
+
+    clickWheel.addEventListener('pointerdown', startWheelRotate);
+    window.addEventListener('pointermove', moveWheelRotate);
+    window.addEventListener('pointerup', endWheelRotate);
+    clickWheel.addEventListener('touchstart', startWheelRotate, { passive: true });
+    window.addEventListener('touchmove', moveWheelRotate, { passive: false });
+    window.addEventListener('touchend', endWheelRotate);
 
     audioPlayer.addEventListener('ended', () => {
       nextTrack();
