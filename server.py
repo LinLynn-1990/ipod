@@ -21,6 +21,73 @@ app.add_middleware(
 BASE_DIR = Path(__file__).resolve().parent
 
 
+def _prepare_cookies() -> str | None:
+    cookies_path = BASE_DIR / "cookies.txt"
+    env_cookies = os.environ.get("YOUTUBE_COOKIES", "").strip()
+    if env_cookies:
+        try:
+            cookies_path.write_text(env_cookies, encoding="utf-8")
+        except Exception:
+            pass
+    return str(cookies_path) if cookies_path.exists() else None
+
+
+def _pick_audio_url(info: Dict[str, Any]) -> str | None:
+    if info.get("url"):
+        return info["url"]
+    fmts = [fm for fm in (info.get("formats") or []) if fm.get("url")]
+    if not fmts:
+        return None
+    # Ưu tiên luồng chỉ có âm thanh m4a/mp4 nhẹ nhất & tương thích Safari iOS
+    audio_only = [fm for fm in fmts if fm.get("vcodec") == "none" and fm.get("acodec") != "none"]
+    m4a_audio = [fm for fm in audio_only if fm.get("ext") in ("m4a", "mp4")]
+    if m4a_audio:
+        return m4a_audio[-1]["url"]
+    if audio_only:
+        return audio_only[-1]["url"]
+    with_audio = [fm for fm in fmts if fm.get("acodec") != "none"]
+    if with_audio:
+        return with_audio[-1]["url"]
+    return fmts[-1]["url"]
+
+
+def _extract_stream_info(video_id: str) -> tuple[Dict[str, Any] | None, str | None, str | None]:
+    video_url = f"https://www.youtube.com/watch?v={video_id}"
+    cookiefile = _prepare_cookies()
+
+    base_opts: Dict[str, Any] = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "geo_bypass": True,
+        "ignore_no_formats_error": True,
+    }
+    if cookiefile:
+        base_opts["cookiefile"] = cookiefile
+
+    client_profiles = [
+        {"extractor_args": {"youtube": {"player_client": ["web_embedded"]}}},
+        {"extractor_args": {"youtube": {"player_client": ["android_vr"]}}},
+        {"extractor_args": {"youtube": {"player_client": ["ios"]}}},
+        {"extractor_args": {"youtube": {"player_client": ["tv"]}}},
+        {},
+    ]
+    last_err = None
+    for extra in client_profiles:
+        opts = dict(base_opts)
+        opts.update(extra)
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(video_url, download=False)
+            if info:
+                url = _pick_audio_url(info)
+                if url:
+                    return info, url, None
+        except Exception as exc:
+            last_err = str(exc)
+    return None, None, last_err
+
+
 @app.get("/")
 def serve_player():
     for name in ("index.html", "cassette_mp3_player.html"):
@@ -35,15 +102,30 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/api/debug")
+def debug_video(id: str = Query(...)):
+    info, url, err = _extract_stream_info(id)
+    fmts = info.get("formats") if info else []
+    return {
+        "has_url": bool(url),
+        "format_count": len(fmts or []),
+        "error": err,
+        "sample_exts": list({f.get("ext") for f in (fmts or []) if f.get("ext")})[:10],
+    }
+
+
 @app.get("/api/playlist")
 def get_playlist(url: str = Query(..., description="YouTube playlist or video URL")) -> Dict[str, Any]:
-    ydl_opts = {
+    cookiefile = _prepare_cookies()
+    ydl_opts: Dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
         "extract_flat": True,
         "skip_download": True,
         "ignoreerrors": True,
     }
+    if cookiefile:
+        ydl_opts["cookiefile"] = cookiefile
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
@@ -83,68 +165,12 @@ def get_playlist(url: str = Query(..., description="YouTube playlist or video UR
 
 @app.get("/api/stream")
 def stream_audio(request: Request, id: str = Query(..., description="YouTube video ID")):
-    video_url = f"https://www.youtube.com/watch?v={id}"
-    # Ưu tiên m4a (AAC) nhẹ ~45-55 MB/giờ và tương thích gốc 100% với Safari iOS
-    cookies_path = BASE_DIR / "cookies.txt"
-    env_cookies = os.environ.get("YOUTUBE_COOKIES", "").strip()
-    if env_cookies:
-        try:
-            cookies_path.write_text(env_cookies, encoding="utf-8")
-        except Exception:
-            pass
-
-    base_opts = {
-        "quiet": True,
-        "no_warnings": True,
-        "noplaylist": True,
-        "geo_bypass": True,
-    }
-    if cookies_path.exists():
-        base_opts["cookiefile"] = str(cookies_path)
-
-    # Thử từ định dạng audio nhẹ nhất đến tự chọn bất kỳ định dạng nào YouTube trả về
-    attempts = [
-        {"format": "bestaudio[ext=m4a]/bestaudio/best"},
-        {"format": "bestaudio/best/worst"},
-        {"format": "best/worst", "extractor_args": {"youtube": {"player_client": ["web"]}}},
-        {"extractor_args": {"youtube": {"player_client": ["android", "web"]}}},
-    ]
-    info = None
-    last_err = None
-    for extra in attempts:
-        opts = dict(base_opts)
-        opts.update(extra)
-        try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
-                info = ydl.extract_info(video_url, download=False)
-            if info and info.get("url"):
-                break
-            if info and info.get("formats"):
-                # Tự chọn luồng audio tốt nhất có URL trực tiếp
-                fmts = [fm for fm in info["formats"] if fm.get("url")]
-                audio_fmts = [fm for fm in fmts if fm.get("acodec") != "none"]
-                chosen = audio_fmts[-1] if audio_fmts else (fmts[-1] if fmts else None)
-                if chosen:
-                    info = dict(info)
-                    info["url"] = chosen["url"]
-                    break
-        except Exception as exc:
-            last_err = exc
-            info = None
-
-    if not info or not info.get("url"):
-        raise HTTPException(
-            status_code=400,
-            detail=f"YouTube chặn bot trên IP máy chủ Render. Hãy thêm cookies.txt hoặc chạy server.py trên MacBook. Chi tiết: {last_err}",
-        )
-
-    stream_url = info.get("url") if info else None
+    info, stream_url, err = _extract_stream_info(id)
     if not stream_url:
-        raise HTTPException(status_code=404, detail="Không tìm thấy link âm thanh")
+        raise HTTPException(status_code=400, detail=f"Không lấy được luồng nhạc: {err or 'no formats'}")
 
-    # Proxy trực tiếp dữ liệu âm thanh qua server.py để tránh lỗi 403 khác IP từ YouTube
     req_headers = {
-        "User-Agent": info.get("http_headers", {}).get(
+        "User-Agent": (info or {}).get("http_headers", {}).get(
             "User-Agent",
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
         )
