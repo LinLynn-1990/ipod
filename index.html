@@ -589,7 +589,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.68);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: none;
@@ -1780,7 +1780,7 @@
       const saved = (localStorage.getItem(API_BASE_KEY) || '').trim().replace(/\/$/, '');
       if (saved) return saved;
       if (location.protocol === 'http:' || location.protocol === 'https:') {
-        if (!location.hostname.includes('googleusercontent') && !location.hostname.includes('canvas')) {
+        if (!location.hostname.includes('googleusercontent') && !location.hostname.includes('canvas') && !location.hostname.endsWith('github.io')) {
           return location.origin;
         }
       }
@@ -1905,7 +1905,9 @@
     document.getElementById('savePlBtn').onclick = async () => {
       const customBase = apiBaseInput.value.trim().replace(/\/$/, '');
       if (customBase) localStorage.setItem(API_BASE_KEY, customBase);
-      const url = document.getElementById('plUrlInput').value.trim();
+      let url = document.getElementById('plUrlInput').value.trim();
+      const iframeMatch = url.match(/src=["']([^"']+)["']/i);
+      if (iframeMatch) url = iframeMatch[1];
       const customName = document.getElementById('plNameInput').value.trim();
       if (!url) return;
 
