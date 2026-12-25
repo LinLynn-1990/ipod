@@ -1053,7 +1053,11 @@
       <div class="note">
         Dán link playlist YouTube để kéo đủ toàn bộ bài thật và phát tiếng nhẹ (~45–55 MB/giờ) khi tắt màn hình trên iPhone.
       </div>
-      <input class="input-field" id="apiBaseInput" type="url" placeholder="Địa chỉ server nhạc (để trống nếu chạy chung với server.py)" />
+      <select class="input-field" id="apiServerSelect" style="appearance:auto;">
+        <option value="https://ipod-mbox.onrender.com">Server: Mbox (ipod-mbox.onrender.com)</option>
+        <option value="custom">Tự nhập server khác...</option>
+      </select>
+      <input class="input-field" id="apiBaseInput" type="url" style="display:none;" placeholder="https://ten-server-cua-ban.onrender.com" />
       <input class="input-field" id="plNameInput" type="text" placeholder="Tên playlist (để trống sẽ tự lấy tên từ YouTube)" />
       <input class="input-field" id="plUrlInput" type="url" placeholder="https://www.youtube.com/playlist?list=..." />
       <div class="note" id="addStatusMsg" style="color:#ffe285; display:none;"></div>
@@ -1826,9 +1830,23 @@
     }
 
     const audioPlayer = document.getElementById('audioPlayer');
+    const apiServerSelect = document.getElementById('apiServerSelect');
     const apiBaseInput = document.getElementById('apiBaseInput');
     const addStatusMsg = document.getElementById('addStatusMsg');
     const API_BASE_KEY = 'cassette_api_base';
+    const DEFAULT_MBOX = 'https://ipod-mbox.onrender.com';
+
+    if (apiServerSelect) {
+      apiServerSelect.addEventListener('change', () => {
+        if (apiServerSelect.value === 'custom') {
+          apiBaseInput.style.display = 'block';
+          apiBaseInput.focus();
+        } else {
+          apiBaseInput.style.display = 'none';
+          localStorage.setItem(API_BASE_KEY, apiServerSelect.value);
+        }
+      });
+    }
 
     function getApiBase() {
       const saved = (localStorage.getItem(API_BASE_KEY) || '').trim().replace(/\/$/, '');
@@ -1838,7 +1856,7 @@
           return location.origin;
         }
       }
-      return '';
+      return DEFAULT_MBOX;
     }
 
     function loadCurrentAudio(autoPlay = false) {
@@ -2023,7 +2041,15 @@
     backToPlsBtn.onclick = showPlaylistsView;
 
     document.getElementById('openAddBtn').onclick = () => {
-      apiBaseInput.value = localStorage.getItem(API_BASE_KEY) || '';
+      const savedBase = (localStorage.getItem(API_BASE_KEY) || DEFAULT_MBOX).trim().replace(/\/$/, '');
+      if (savedBase === DEFAULT_MBOX) {
+        apiServerSelect.value = DEFAULT_MBOX;
+        apiBaseInput.style.display = 'none';
+      } else {
+        apiServerSelect.value = 'custom';
+        apiBaseInput.style.display = 'block';
+        apiBaseInput.value = savedBase;
+      }
       addStatusMsg.style.display = 'none';
       document.getElementById('addModal').classList.add('open');
     };
@@ -2032,8 +2058,10 @@
     };
 
     document.getElementById('savePlBtn').onclick = async () => {
-      const customBase = apiBaseInput.value.trim().replace(/\/$/, '');
-      if (customBase) localStorage.setItem(API_BASE_KEY, customBase);
+      const chosenBase = apiServerSelect.value === 'custom'
+        ? apiBaseInput.value.trim().replace(/\/$/, '')
+        : apiServerSelect.value;
+      if (chosenBase) localStorage.setItem(API_BASE_KEY, chosenBase);
       let url = document.getElementById('plUrlInput').value.trim();
       const iframeMatch = url.match(/src=["']([^"']+)["']/i);
       if (iframeMatch) url = iframeMatch[1];

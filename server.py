@@ -85,17 +85,49 @@ def get_playlist(url: str = Query(..., description="YouTube playlist or video UR
 def stream_audio(request: Request, id: str = Query(..., description="YouTube video ID")):
     video_url = f"https://www.youtube.com/watch?v={id}"
     # Ưu tiên m4a (AAC) nhẹ ~45-55 MB/giờ và tương thích gốc 100% với Safari iOS
-    ydl_opts = {
+    cookies_path = BASE_DIR / "cookies.txt"
+    env_cookies = os.environ.get("YOUTUBE_COOKIES", "").strip()
+    if env_cookies and not cookies_path.exists():
+        try:
+            cookies_path.write_text(env_cookies, encoding="utf-8")
+        except Exception:
+            pass
+
+    base_opts = {
         "quiet": True,
         "no_warnings": True,
         "format": "bestaudio[ext=m4a]/bestaudio/best",
         "noplaylist": True,
+        "geo_bypass": True,
     }
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(video_url, download=False)
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Không lấy được luồng nhạc: {exc}")
+    if cookies_path.exists():
+        base_opts["cookiefile"] = str(cookies_path)
+
+    client_attempts = [
+        {"youtube": {"player_client": ["android", "web"]}},
+        {"youtube": {"player_client": ["ios", "web"]}},
+        {"youtube": {"player_client": ["mweb"]}},
+        {"youtube": {"player_client": ["tv_embedded"]}},
+    ]
+    info = None
+    last_err = None
+    for ext_args in client_attempts:
+        opts = dict(base_opts)
+        opts["extractor_args"] = ext_args
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(video_url, download=False)
+            if info and info.get("url"):
+                break
+        except Exception as exc:
+            last_err = exc
+            info = None
+
+    if not info or not info.get("url"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"YouTube chặn bot trên IP máy chủ Render. Hãy thêm cookies.txt hoặc chạy server.py trên MacBook. Chi tiết: {last_err}",
+        )
 
     stream_url = info.get("url") if info else None
     if not stream_url:
