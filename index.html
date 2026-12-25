@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MP3 Player" />
+  <meta name="theme-color" content="#E8B828" />
+  <title>Máy MP3 Playlist Cá Nhân</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* 70% vàng nghệ, 30% xanh biển nhấn nhá */
+      --bg-turmeric: #e8b828;
+      --ocean: #0b5c9e;
+      --ocean-dark: #063861;
+      --screen-glow: #7dd3fc;
+      --screen-amber: #ffe07d;
+      --text-dark: #1d2630;
+      --safe-top: env(safe-area-inset-top, 16px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #f3cb45 0%, #e5b21f 100%);
+      color: var(--text-dark);
+      font-family: "Quicksand", -apple-system, BlinkMacSystemFont, "SF Pro Rounded", sans-serif;
+      font-weight: 400;
+      overflow: hidden;
+    }
+
+    button, input {
+      font-family: "Quicksand", -apple-system, BlinkMacSystemFont, "SF Pro Rounded", sans-serif;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 14px);
+      display: flex;
+      flex-direction: column;
+      background: transparent;
+    }
+
+    /* Thân máy nhôm anodize nhám thanh mảnh */
+    .deck {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      border: none;
+      border-radius: 32px;
+      padding: 18px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      background:
+        linear-gradient(90deg,
+          rgba(168, 118, 8, 0.14) 0%,
+          rgba(255, 244, 198, 0.12) 5%,
+          rgba(255, 244, 198, 0.02) 15%,
+          rgba(255, 246, 205, 0.06) 50%,
+          rgba(255, 244, 198, 0.02) 85%,
+          rgba(255, 244, 198, 0.12) 95%,
+          rgba(168, 118, 8, 0.14) 100%
+        ),
+        linear-gradient(180deg,
+          #fae07d 0%,
+          #f3cb4c 6%,
+          #ecc036 52%,
+          #e2af1d 94%,
+          #d6a113 100%
+        );
+      box-shadow:
+        0 14px 28px rgba(96, 66, 0, 0.22),
+        0 4px 8px rgba(96, 66, 0, 0.12),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -3px 6px rgba(132, 88, 0, 0.14),
+        inset 3px 0 6px rgba(145, 98, 4, 0.07),
+        inset -3px 0 6px rgba(145, 98, 4, 0.07);
+    }
+
+    .deck::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 32px;
+      pointer-events: none;
+      opacity: 0.16;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.2) 0px,
+          rgba(255, 255, 255, 0.2) 1px,
+          rgba(120, 82, 0, 0.07) 1px,
+          rgba(120, 82, 0, 0.07) 2px
+        );
+      mix-blend-mode: soft-light;
+    }
+
+    /* Màn hình gộp cao +25% */
+    .unified-screen {
+      flex: 0 0 54%;
+      min-height: 310px;
+      max-height: 430px;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0d4b7d 0%, #063257 52%, #052642 100%);
+      border: 2px solid #042542;
+      border-radius: 24px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow:
+        0 10px 22px rgba(6, 40, 70, 0.34),
+        inset 0 2px 8px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .unified-screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(118deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 46%, rgba(255, 255, 255, 0) 47%);
+      pointer-events: none;
+    }
+
+    /* Title & số bài trực tiếp trên nền xanh biển */
+    .cassette-label {
+      background: transparent;
+      color: #ffe694;
+      border-radius: 0;
+      padding: 2px 4px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .cassette-counter {
+      font-size: 11px;
+      font-weight: 400;
+      color: #b7e2ff;
+      letter-spacing: 0.04em;
+    }
+
+    /* Cửa sổ sóng âm thanh + nút đổi kiểu sóng */
+    .wave-stage {
+      flex: 1;
+      min-height: 124px;
+      position: relative;
+      background: radial-gradient(circle at 50% 50%, #0d3a60 0%, #061d32 100%);
+      border: 1.5px solid #164f80;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 18px 16px;
+      overflow: hidden;
+      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .wave-mode-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 3;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      background: rgba(11, 92, 158, 0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #d9f2ff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .wave-mode-btn:active {
+      transform: scale(0.9);
+      background: rgba(11, 92, 158, 0.8);
+    }
+
+    .wave-canvas {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .wave-stage.mode-ring .wave-canvas,
+    .wave-stage.mode-silk .wave-canvas,
+    .wave-stage.mode-pulse .wave-canvas {
+      display: block;
+    }
+
+    .wave-stage.mode-ring .bars-wrap,
+    .wave-stage.mode-silk .bars-wrap,
+    .wave-stage.mode-pulse .bars-wrap,
+    .wave-stage.mode-ring .ribbon-wrap,
+    .wave-stage.mode-silk .ribbon-wrap,
+    .wave-stage.mode-pulse .ribbon-wrap {
+      display: none;
+    }
+
+    .wave-stage.mode-ring,
+    .wave-stage.mode-silk,
+    .wave-stage.mode-pulse {
+      padding: 0;
+      background: radial-gradient(circle at 50% 50%, #160c2b 0%, #070614 100%);
+      border-color: rgba(140, 120, 255, 0.28);
+    }
+
+    .wave-stage.mode-silk {
+      background: #03040a;
+      border-color: rgba(96, 195, 255, 0.28);
+    }
+
+    .wave-stage.mode-pulse {
+      background: #020306;
+      border-color: rgba(56, 224, 255, 0.28);
+    }
+
+    .wave-mode-toast {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      z-index: 3;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.88);
+      background: rgba(8, 12, 24, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 3px 8px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .wave-mode-toast.show {
+      opacity: 1;
+    }
+
+    /* Kiểu 1: Cột sóng đứng (bars) */
+    .bar {
+      width: 6px;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffe68f 0%, #7dd3fc 100%);
+      box-shadow: 0 0 10px rgba(125, 211, 252, 0.35);
+      transition: height 0.25s ease, border-radius 0.2s ease, width 0.2s ease;
+    }
+
+    .wave-stage.mode-bars.playing .bar {
+      animation: bounceWave var(--dur, 1s) ease-in-out var(--delay, 0s) infinite alternate;
+    }
+
+    @keyframes bounceWave {
+      0% { height: 14%; opacity: 0.6; }
+      50% { height: var(--mid, 65%); opacity: 1; }
+      100% { height: var(--peak, 88%); opacity: 0.85; }
+    }
+
+    /* Kiểu 2: Chấm bi lơ lửng (dots) */
+    .wave-stage.mode-dots .bar {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff3b5 0%, #7dd3fc 75%);
+      box-shadow: 0 0 12px rgba(255, 230, 143, 0.45);
+    }
+
+    .wave-stage.mode-dots.playing .bar {
+      animation: floatDot var(--dur, 1s) ease-in-out var(--delay, 0s) infinite alternate;
+    }
+
+    @keyframes floatDot {
+      0% { transform: translateY(16px) scale(0.8); opacity: 0.55; }
+      50% { transform: translateY(-20px) scale(1.2); opacity: 1; }
+      100% { transform: translateY(6px) scale(0.95); opacity: 0.8; }
+    }
+
+    /* Kiểu 3: Sóng lượn ngang mượt (ribbon) */
+    .wave-stage.mode-ribbon .bars-wrap {
+      display: none;
+    }
+
+    .bars-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .ribbon-wrap {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wave-stage.mode-ribbon .ribbon-wrap {
+      display: flex;
+    }
+
+    .ribbon-path {
+      fill: none;
+      stroke-width: 3;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 6px rgba(125, 211, 252, 0.45));
+    }
+
+    .wave-stage.mode-ribbon.playing .ribbon-1 {
+      animation: driftWave 1.8s ease-in-out infinite alternate;
+    }
+    .wave-stage.mode-ribbon.playing .ribbon-2 {
+      animation: driftWave 2.3s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes driftWave {
+      0% { transform: scaleY(0.45) translateX(-4px); opacity: 0.7; }
+      50% { transform: scaleY(1.15) translateX(4px); opacity: 1; }
+      100% { transform: scaleY(0.65) translateX(-2px); opacity: 0.85; }
+    }
+
+    .screen-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(125, 211, 252, 0.28) 50%, transparent 100%);
+    }
+
+    .lcd-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 0 2px;
+      margin-top: -5px;
+    }
+
+    .lcd-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      color: var(--screen-glow);
+      text-transform: uppercase;
+    }
+
+    .track-title {
+      font-size: 19px;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-meta {
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--screen-amber);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-wrap {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 7px;
+      background: #0d3d63;
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffd147 0%, #ffe68f 100%);
+      border-radius: 999px;
+      transition: width 0.25s linear;
+      box-shadow: 0 0 8px rgba(255, 224, 125, 0.65);
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      color: #b7e2ff;
+    }
+
+    /* Canh đều tuyệt đối 2 khoảng cách trên & dưới của vòng xoay tròn */
+    .wheel-area {
+      flex: 1;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .click-wheel {
+      width: 244px;
+      height: 244px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 20%, #3aa7f5 0%, #0d68b2 42%, #084478 78%, #052c4f 100%);
+      border: 2.5px solid rgba(255, 255, 255, 0.42);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow:
+        0 16px 32px rgba(6, 56, 97, 0.45),
+        0 5px 10px rgba(0, 0, 0, 0.22),
+        inset 0 3px 6px rgba(255, 255, 255, 0.45),
+        inset 0 -8px 14px rgba(2, 24, 44, 0.55);
+    }
+
+    .click-wheel::before {
+      content: "";
+      position: absolute;
+      top: 6px;
+      left: 20px;
+      right: 20px;
+      height: 44%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.04) 100%);
+      pointer-events: none;
+    }
+
+    .wheel-btn {
+      position: absolute;
+      z-index: 2;
+      background: none;
+      border: none;
+      color: #fff9e3;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-shadow: 0 1px 3px rgba(4, 30, 56, 0.6);
+      transition: transform 0.1s ease, color 0.1s ease;
+    }
+
+    .wb-top { top: 8px; left: 50%; transform: translateX(-50%); }
+    .wb-top.active { color: #ffe07d; }
+    .wb-top:active { color: #ffe07d; transform: translateX(-50%) scale(0.9); }
+
+    .wb-bottom { bottom: 8px; left: 50%; transform: translateX(-50%); }
+    .wb-bottom:active { color: #ffe07d; transform: translateX(-50%) scale(0.9); }
+
+    .wb-left { left: 10px; top: 50%; transform: translateY(-50%); font-size: 18px; }
+    .wb-left:active { color: #ffe07d; transform: translateY(-50%) scale(0.9); }
+
+    .wb-right { right: 10px; top: 50%; transform: translateY(-50%); font-size: 18px; }
+    .wb-right:active { color: #ffe07d; transform: translateY(-50%) scale(0.9); }
+
+    /* Nút giữa bóng kính vàng nghệ nổi khối */
+    .center-btn {
+      position: relative;
+      z-index: 3;
+      overflow: hidden;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 24%, #fff3b0 0%, #f5c838 45%, #d6990b 85%, #a87404 100%);
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      color: var(--ocean-dark);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 8px 18px rgba(3, 28, 52, 0.48),
+        inset 0 3px 5px rgba(255, 255, 255, 0.85),
+        inset 0 -5px 10px rgba(138, 88, 0, 0.4);
+      transition: transform 0.1s ease;
+    }
+
+    .center-btn::before {
+      content: "";
+      position: absolute;
+      top: 5px;
+      left: 16px;
+      right: 16px;
+      height: 40%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.05) 100%);
+      pointer-events: none;
+    }
+
+    .center-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Nút tròn icon bóng kính (X, Link, Danh sách) */
+    .circle-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(46, 152, 232, 0.95) 0%, rgba(11, 92, 158, 0.96) 52%, rgba(7, 63, 110, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    .circle-icon-btn::before {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 6px;
+      right: 6px;
+      height: 42%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.04) 100%);
+      pointer-events: none;
+    }
+
+    .circle-icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Popup nền đen tuyền, xổ từ trên xuống */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 430px;
+      max-height: 92dvh;
+      min-height: 68dvh;
+      background: #000000;
+      border-bottom: 1px solid #222226;
+      border-radius: 0 0 28px 28px;
+      padding: calc(var(--safe-top) + 14px) 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      color: #f4f4f6;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+      animation: slideDown 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideDown {
+      from { transform: translateY(-28px); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 500;
+      font-size: 16px;
+      gap: 8px;
+      color: #ffe285;
+    }
+
+    .sheet-body {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 6px;
+      padding-bottom: 10px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(245, 209, 88, 0.75) transparent;
+    }
+
+    .sheet-body::-webkit-scrollbar { width: 6px; }
+    .sheet-body::-webkit-scrollbar-track {
+      background: linear-gradient(90deg, transparent 2px, rgba(255, 255, 255, 0.16) 2.5px, rgba(255, 255, 255, 0.16) 3.5px, transparent 4px);
+      margin: 6px 0;
+    }
+    .sheet-body::-webkit-scrollbar-thumb {
+      background: radial-gradient(circle at 35% 30%, #fff3b5 0%, #f5c838 65%, #c9920d 100%);
+      border-radius: 999px;
+      box-shadow: 0 0 6px rgba(245, 200, 56, 0.45);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 12px;
+      border: 1px solid #303036;
+      background: #141418;
+      color: #f5f5f7;
+      font-size: 14px;
+      font-weight: 400;
+      outline: none;
+    }
+
+    .input-field:focus { border-color: #f0c53d; }
+
+    .action-btn-save {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #f5cf4f 0%, #dda514 100%);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      color: #1c242b;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pl-card {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #f5d158 0%, #e4b11f 100%);
+      border: 1.5px solid #c99610;
+      color: #162838;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .pl-card.active {
+      background: linear-gradient(180deg, #ffe27a 0%, #f0bd24 100%);
+      border-color: #fff3b8;
+    }
+
+    .pl-card .queue-sub { color: #364e63; }
+
+    .queue-item {
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: #141418;
+      border: 1px solid #26262d;
+      color: #f4f4f6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease, border-color 0.12s ease;
+    }
+
+    .queue-item.dragging {
+      opacity: 0.45;
+      border-color: #f5d158;
+      transform: scale(0.98);
+    }
+
+    .queue-item.drag-over { border-top: 2px solid #f5d158; }
+
+    .queue-item.current {
+      background: linear-gradient(180deg, #f5d158 0%, #e4b11f 100%);
+      border-color: #fff0a8;
+      color: #162838;
+    }
+
+    .queue-item.current .queue-num,
+    .queue-item.current .queue-sub,
+    .queue-item.current .drag-handle { color: #364e63; }
+
+    .drag-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 2px;
+      color: #7c7c88;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .queue-num {
+      font-size: 11px;
+      font-weight: 300;
+      color: #9898a3;
+      min-width: 22px;
+    }
+
+    .queue-info { flex: 1; min-width: 0; }
+
+    .queue-title {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-sub {
+      font-size: 11px;
+      font-weight: 300;
+      color: #9898a3;
+    }
+
+    .note {
+      font-size: 12px;
+      font-weight: 400;
+      color: #c8c8d0;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="deck">
+      <div class="unified-screen">
+        <div class="cassette-label">
+          <span id="cassetteName">ĐI ĐƯỜNG ĐÊM</span>
+          <span class="cassette-counter" id="lcdCounter">12 bài</span>
+        </div>
+
+        <div class="wave-stage mode-bars" id="waveStage" aria-label="Sóng âm thanh">
+          <canvas class="wave-canvas" id="waveCanvas"></canvas>
+          <span class="wave-mode-toast" id="waveModeToast">Vòng neon</span>
+
+          <!-- Nút nhỏ đổi phong cách sóng âm thanh -->
+          <button class="wave-mode-btn" id="waveModeBtn" title="Đổi kiểu sóng âm thanh" aria-label="Đổi kiểu sóng">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 3.5-4 5-2"></path>
+            </svg>
+          </button>
+
+          <!-- Kiểu Cột & Chấm bi -->
+          <div class="bars-wrap">
+            <div class="bar" style="--dur:0.85s; --delay:0.05s; --mid:32%; --peak:52%;"></div>
+            <div class="bar" style="--dur:0.72s; --delay:0.18s; --mid:55%; --peak:78%;"></div>
+            <div class="bar" style="--dur:0.95s; --delay:0.1s;  --mid:40%; --peak:68%;"></div>
+            <div class="bar" style="--dur:0.65s; --delay:0.25s; --mid:70%; --peak:96%;"></div>
+            <div class="bar" style="--dur:0.8s;  --delay:0.02s; --mid:52%; --peak:84%;"></div>
+            <div class="bar" style="--dur:0.6s;  --delay:0.32s; --mid:78%; --peak:98%;"></div>
+            <div class="bar" style="--dur:0.9s;  --delay:0.15s; --mid:48%; --peak:76%;"></div>
+            <div class="bar" style="--dur:0.7s;  --delay:0.22s; --mid:68%; --peak:92%;"></div>
+            <div class="bar" style="--dur:0.88s; --delay:0.08s; --mid:42%; --peak:64%;"></div>
+            <div class="bar" style="--dur:0.62s; --delay:0.28s; --mid:72%; --peak:95%;"></div>
+            <div class="bar" style="--dur:0.76s; --delay:0.12s; --mid:58%; --peak:86%;"></div>
+            <div class="bar" style="--dur:0.92s; --delay:0.2s;  --mid:36%; --peak:60%;"></div>
+            <div class="bar" style="--dur:0.68s; --delay:0.35s; --mid:62%; --peak:88%;"></div>
+            <div class="bar" style="--dur:0.84s; --delay:0.14s; --mid:45%; --peak:72%;"></div>
+            <div class="bar" style="--dur:0.78s; --delay:0.04s; --mid:30%; --peak:48%;"></div>
+          </div>
+
+          <!-- Kiểu Sóng lượn ngang -->
+          <div class="ribbon-wrap">
+            <svg viewBox="0 0 260 90" width="100%" height="90">
+              <defs>
+                <linearGradient id="waveGrad1" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.2" />
+                  <stop offset="50%" stop-color="#ffe68f" />
+                  <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.2" />
+                </linearGradient>
+                <linearGradient id="waveGrad2" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#ffe68f" stop-opacity="0.15" />
+                  <stop offset="50%" stop-color="#7dd3fc" />
+                  <stop offset="100%" stop-color="#ffe68f" stop-opacity="0.15" />
+                </linearGradient>
+              </defs>
+              <path class="ribbon-path ribbon-1" style="transform-origin:center;" stroke="url(#waveGrad1)"
+                d="M0 45 Q 32 10, 65 45 T 130 45 T 195 45 T 260 45" />
+              <path class="ribbon-path ribbon-2" style="transform-origin:center;" stroke="url(#waveGrad2)"
+                d="M0 45 Q 32 80, 65 45 T 130 45 T 195 45 T 260 45" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="lcd-info">
+          <div class="lcd-top">
+            <span id="lcdStatus">⏸ TẠM DỪNG</span>
+            <span id="trackPos">1 / 12</span>
+          </div>
+          <div class="track-title" id="trackTitle">Đêm Mưa Nghe Nhạc Cũ</div>
+          <div class="track-meta" id="trackMeta">Acoustic Chill · Đi đường đêm</div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="progressBar">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="time-row">
+              <span id="timeCur">00:00</span>
+              <span id="timeDur">03:45</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wheel-area">
+        <div class="click-wheel">
+          <button class="wheel-btn wb-top active" id="shuffleBtn" title="Trộn toàn bộ danh sách">⇄ TRỘN</button>
+          <button class="wheel-btn wb-left" id="prevBtn" title="Bài trước">⏮</button>
+          <button class="wheel-btn wb-right" id="nextBtn" title="Bài tiếp">⏭</button>
+          <button class="wheel-btn wb-bottom" id="openLibraryBtn" title="Danh sách playlist & bài hát" aria-label="Danh sách">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <circle cx="4" cy="6" r="1" fill="currentColor"></circle>
+              <circle cx="4" cy="12" r="1" fill="currentColor"></circle>
+              <circle cx="4" cy="18" r="1" fill="currentColor"></circle>
+            </svg>
+          </button>
+          <button class="center-btn" id="centerBtn">PHÁT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup nền đen, nút tròn icon -->
+  <div class="modal-backdrop" id="libraryModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <span id="sheetTitle">Danh sách Playlist</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="circle-icon-btn" id="backToPlsBtn" style="display:none;" title="Quay lại danh sách playlist" aria-label="Quay lại">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="8" y1="6" x2="20" y2="6"></line>
+              <line x1="8" y1="12" x2="20" y2="12"></line>
+              <line x1="8" y1="18" x2="20" y2="18"></line>
+              <circle cx="4" cy="6" r="1" fill="currentColor"></circle>
+              <circle cx="4" cy="12" r="1" fill="currentColor"></circle>
+              <circle cx="4" cy="18" r="1" fill="currentColor"></circle>
+            </svg>
+          </button>
+          <button class="circle-icon-btn" id="openAddBtn" title="Dán link playlist YouTube" aria-label="Dán link">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+          </button>
+          <button class="circle-icon-btn" id="closeLibraryBtn" title="Đóng" aria-label="Đóng">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="sheet-body" id="libraryBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Dán link Playlist -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="sheet" style="min-height:auto;">
+      <div class="sheet-head">
+        <span>Thêm Playlist YouTube</span>
+        <button class="circle-icon-btn" id="closeAddBtn" title="Đóng" aria-label="Đóng">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="note">
+        Dán link playlist YouTube của bạn vào đây để lưu vào máy. Ở bản demo này, app sẽ tạo danh sách mẫu để bạn thử cảm giác trộn, kéo xếp bài và chuyển bài; khi nối backend <code>yt-dlp</code> thật sẽ kéo tự động cả trăm bài & phát tiếng siêu nhẹ (~50 MB/giờ).
+      </div>
+      <input class="input-field" id="plNameInput" type="text" placeholder="Tên playlist (vd: Nhạc đi phượt)" />
+      <input class="input-field" id="plUrlInput" type="url" placeholder="https://www.youtube.com/playlist?list=..." />
+      <button class="action-btn-save" id="savePlBtn" style="margin-top:4px;">Lưu playlist này</button>
+    </div>
+  </div>
+
+  <script>
+    const defaultPlaylists = [
+      {
+        id: 'pl-1',
+        name: 'Đi đường đêm',
+        url: 'https://youtube.com/playlist?list=DEMO_CHILL_NIGHT',
+        tracks: [
+          { id: 't1', title: 'Đêm Mưa Nghe Nhạc Cũ', artist: 'Acoustic Chill', duration: 225 },
+          { id: 't2', title: 'Gió Biển Chiều Cuối Tuần', artist: 'Lo-Fi Radio', duration: 198 },
+          { id: 't3', title: 'Đèn Đường Và Ly Cà Phê', artist: 'Indie Saigon', duration: 242 },
+          { id: 't4', title: 'Chuyến Xe Khởi Hành Sớm', artist: 'Acoustic Session', duration: 214 },
+          { id: 't5', title: 'Phố Cũ Tháng Mười Hai', artist: 'Ballad Việt', duration: 261 },
+          { id: 't6', title: 'Mây Trôi Trên Đỉnh Đồi', artist: 'Chill Out', duration: 188 },
+          { id: 't7', title: 'Khoảng Lặng Giữa Phố Đông', artist: 'Piano Cover', duration: 230 },
+          { id: 't8', title: 'Nắng Nhẹ Qua Hàng Cây', artist: 'Morning Acoustic', duration: 205 },
+          { id: 't9', title: 'Đường Về Nhà Xa Dần', artist: 'Lo-Fi Beats', duration: 192 },
+          { id: 't10', title: 'Bản Nhạc Không Tên Số 4', artist: 'Guitar Solo', duration: 248 },
+          { id: 't11', title: 'Chiều Tà Trên Cầu Sông', artist: 'Indie Mix', duration: 219 },
+          { id: 't12', title: 'Hẹn Nhau Ở Mùa Khác', artist: 'Acoustic Chill', duration: 237 }
+        ]
+      },
+      {
+        id: 'pl-2',
+        name: 'Dã ngoại sáng',
+        url: 'https://youtube.com/playlist?list=DEMO_ROADTRIP',
+        tracks: [
+          { id: 'r1', title: 'Sáng Nay Đi Xa Thôi', artist: 'Folk Việt', duration: 201 },
+          { id: 'r2', title: 'Bầu Trời Xanh Không Mây', artist: 'Pop Acoustic', duration: 215 },
+          { id: 'r3', title: 'Nắng Gió Cao Nguyên', artist: 'Travel Mix', duration: 234 },
+          { id: 'r4', title: 'Đồi Thông Gió Hát', artist: 'Guitar Chill', duration: 222 },
+          { id: 'r5', title: 'Cà Phê Đen Không Đường', artist: 'Morning Vibes', duration: 195 },
+          { id: 'r6', title: 'Đường Đèo Lộng Gió', artist: 'Roadtrip Audio', duration: 249 }
+        ]
+      },
+      {
+        id: 'pl-3',
+        name: 'Nhạc làm việc',
+        url: 'https://youtube.com/playlist?list=DEMO_FOCUS',
+        tracks: [
+          { id: 'f1', title: 'Deep Focus Rain 01', artist: 'Ambient Lab', duration: 300 },
+          { id: 'f2', title: 'Soft Rhodes Instrumental', artist: 'Study Lo-Fi', duration: 240 },
+          { id: 'f3', title: 'Vinyl Crackles & Keys', artist: 'Lo-Fi Tape', duration: 265 },
+          { id: 'f4', title: 'Late Night Coding', artist: 'Synth Chill', duration: 280 }
+        ]
+      }
+    ];
+
+    let playlists = JSON.parse(localStorage.getItem('cassette_playlists') || 'null') || defaultPlaylists;
+    let activePlId = playlists[0].id;
+    let shuffleOn = true;
+    let queue = [];
+    let currentIndex = 0;
+    let isPlaying = false;
+    let elapsed = 0;
+    let timer = null;
+    let dragSrcIndex = null;
+
+    const waveModes = ['ring', 'silk', 'pulse', 'bars', 'dots', 'ribbon'];
+    const waveLabels = {
+      ring: 'Vòng neon · Khói',
+      silk: 'Sóng lụa · Bokeh',
+      pulse: 'Xung điện · Cyan',
+      bars: 'Cột sóng đứng',
+      dots: 'Chấm bi lơ lửng',
+      ribbon: 'Sóng lượn ngang'
+    };
+    let waveModeIdx = Math.max(0, waveModes.indexOf(localStorage.getItem('cassette_wave_mode') || 'ring'));
+    let waveToastTimer = null;
+
+    const cassetteName = document.getElementById('cassetteName');
+    const lcdCounter = document.getElementById('lcdCounter');
+    const trackPos = document.getElementById('trackPos');
+    const waveStage = document.getElementById('waveStage');
+    const waveModeBtn = document.getElementById('waveModeBtn');
+    const lcdStatus = document.getElementById('lcdStatus');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackMeta = document.getElementById('trackMeta');
+    const progressFill = document.getElementById('progressFill');
+    const progressBar = document.getElementById('progressBar');
+    const timeCur = document.getElementById('timeCur');
+    const timeDur = document.getElementById('timeDur');
+    const centerBtn = document.getElementById('centerBtn');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+
+    const libraryModal = document.getElementById('libraryModal');
+    const libraryBody = document.getElementById('libraryBody');
+    const sheetTitle = document.getElementById('sheetTitle');
+    const backToPlsBtn = document.getElementById('backToPlsBtn');
+
+    const waveCanvas = document.getElementById('waveCanvas');
+    const waveModeToast = document.getElementById('waveModeToast');
+    const ctx = waveCanvas ? waveCanvas.getContext('2d') : null;
+    let waveRaf = null;
+    let waveTime = 0;
+
+    // Hạt khói mềm & tam giác bay cho nền Visualizer
+    const smokePuffs = Array.from({ length: 10 }, (_, i) => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.22 + Math.random() * 0.24,
+      vx: (Math.random() - 0.5) * 0.0025,
+      vy: (Math.random() - 0.5) * 0.002,
+      hue: i % 2 === 0 ? 270 : 205,
+      alpha: 0.09 + Math.random() * 0.08
+    }));
+
+    // Tạo sẵn 3 mẫu tam giác rỗng xóa phông (nét / mờ vừa / mờ bokeh xa) để chạy mượt 60fps
+    function createTriangleSprite(blurPx, lineW) {
+      const s = 48;
+      const c = document.createElement('canvas');
+      c.width = s;
+      c.height = s;
+      const g = c.getContext('2d');
+      g.translate(s / 2, s / 2);
+      g.filter = blurPx > 0 ? `blur(${blurPx}px)` : 'none';
+      g.beginPath();
+      const r = 13;
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.closePath();
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = lineW;
+      g.stroke();
+      return c;
+    }
+
+    const triSprites = [
+      createTriangleSprite(0, 2.2),
+      createTriangleSprite(1.8, 2.6),
+      createTriangleSprite(4.2, 3.2)
+    ];
+
+    const triangles = Array.from({ length: 30 }, (_, i) => ({
+      angle: Math.random() * Math.PI * 2,
+      dist: 0.25 + Math.random() * 0.95,
+      depth: i % 3, // 0: nét gần, 1: mờ vừa, 2: mờ bokeh xa
+      size: 16 + Math.random() * 24,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.014,
+      speed: 0.002 + Math.random() * 0.005,
+      alpha: 0.28 + Math.random() * 0.58
+    }));
+
+    const dustParticles = Array.from({ length: 28 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.8 + Math.random() * 1.6,
+      vy: -0.0005 - Math.random() * 0.001,
+      alpha: 0.3 + Math.random() * 0.6
+    }));
+
+    const bokehDots = Array.from({ length: 24 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 3 + Math.random() * 14,
+      vx: (Math.random() - 0.5) * 0.0012,
+      vy: -0.0008 - Math.random() * 0.0014,
+      alpha: 0.08 + Math.random() * 0.22,
+      hue: 185 + Math.random() * 85
+    }));
+
+    function resizeWaveCanvas() {
+      if (!waveCanvas) return;
+      const rect = waveStage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      if (waveCanvas.width !== w * dpr || waveCanvas.height !== h * dpr) {
+        waveCanvas.width = w * dpr;
+        waveCanvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      return { w, h };
+    }
+
+    function drawSmoke(w, h, mode, energy) {
+      smokePuffs.forEach(p => {
+        p.x += p.vx * (1 + energy * 1.4);
+        p.y += p.vy * (1 + energy * 1.4);
+        if (p.x < -0.2) p.x = 1.2;
+        if (p.x > 1.2) p.x = -0.2;
+        if (p.y < -0.2) p.y = 1.2;
+        if (p.y > 1.2) p.y = -0.2;
+
+        const cx = p.x * w;
+        const cy = p.y * h;
+        const rad = p.r * Math.max(w, h);
+        const baseHue = mode === 'ring' ? (272 + waveTime * 6.5) % 360 : (mode === 'silk' ? 205 : 192);
+        const hue = mode === 'ring' ? (baseHue + (p.hue === 270 ? 0 : 28)) % 360 : baseHue;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+        g.addColorStop(0, `hsla(${hue}, 92%, 62%, ${p.alpha * (0.8 + energy * 0.85)})`);
+        g.addColorStop(1, 'hsla(0, 0%, 0%, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      });
+    }
+
+    function drawRingMode(w, h, t, energy) {
+      const cx = w / 2;
+      const cy = h / 2;
+      const baseR = Math.min(w, h) * 0.28;
+      // Bắt đầu từ màu tím (272°) và chuyển chậm qua dải 7 sắc cầu vồng
+      const hue = (272 + t * 6.5) % 360;
+      const hue2 = (hue + 28) % 360;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Quầng khói rực bám sát quanh vòng tròn
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + t * 0.35;
+        const ox = Math.cos(a) * baseR * (0.82 + 0.14 * Math.sin(t * 2 + i));
+        const oy = Math.sin(a) * baseR * (0.82 + 0.14 * Math.cos(t * 1.7 + i));
+        const rad = baseR * (0.75 + energy * 0.32);
+        const g = ctx.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, rad);
+        g.addColorStop(0, `hsla(${i % 2 === 0 ? hue : hue2}, 95%, 60%, ${0.18 + energy * 0.14})`);
+        g.addColorStop(1, 'hsla(0, 0%, 0%, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Ánh sáng hắt lên từ đáy
+      const bottomGlow = ctx.createRadialGradient(cx, h + 10, 4, cx, h, w * 0.65);
+      bottomGlow.addColorStop(0, `hsla(${hue}, 95%, 68%, ${0.28 + energy * 0.18})`);
+      bottomGlow.addColorStop(1, 'hsla(0, 0%, 0%, 0)');
+      ctx.fillStyle = bottomGlow;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+
+      // Hạt bụi sáng nhỏ bay lơ lửng
+      dustParticles.forEach(d => {
+        if (isPlaying) {
+          d.y += d.vy;
+          if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); }
+        }
+        ctx.beginPath();
+        ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${d.alpha * (0.7 + energy * 0.5)})`;
+        ctx.fill();
+      });
+
+      // Các tam giác rỗng có chiều sâu xóa phông (gần nét, xa mờ)
+      triangles.forEach(tr => {
+        if (isPlaying) {
+          tr.rot += tr.vrot;
+          tr.angle += tr.speed * 0.22;
+        }
+        const dist = baseR * (0.85 + tr.dist * (0.95 + energy * 0.22));
+        const tx = cx + Math.cos(tr.angle) * dist;
+        const ty = cy + Math.sin(tr.angle) * dist * 0.88;
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(tr.rot);
+        ctx.globalAlpha = tr.alpha * (0.65 + energy * 0.45);
+        const sprite = triSprites[tr.depth];
+        const sz = tr.size * (tr.depth === 0 ? 1 : tr.depth === 1 ? 1.12 : 1.32);
+        ctx.drawImage(sprite, -sz / 2, -sz / 2, sz, sz);
+        ctx.restore();
+      });
+
+      // Dãy vạch chia nhỏ đều quanh viền + 3 cụm gai nhọn trắng nháy theo nhịp
+      const tickCount = 96;
+      const spikeCenters = [Math.PI * 0.95 + Math.sin(t * 0.4) * 0.25, Math.PI * 0.32, Math.PI * 0.68, Math.PI * 1.88];
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      ctx.shadowColor = `hsl(${hue}, 100%, 72%)`;
+      ctx.shadowBlur = 10;
+
+      // Vòng tròn trắng mảnh liền mạch ở giữa
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Vạch chia nhỏ & cụm gai nhọn
+      ctx.beginPath();
+      for (let i = 0; i < tickCount; i++) {
+        const a = (i / tickCount) * Math.PI * 2;
+        let spike = 0;
+        spikeCenters.forEach((sc, idx) => {
+          const diff = Math.abs(Math.atan2(Math.sin(a - sc), Math.cos(a - sc)));
+          if (diff < 0.28) {
+            const p = Math.pow(1 - diff / 0.28, 1.8);
+            const pulse = isPlaying ? (0.45 + 0.55 * Math.abs(Math.sin(t * (4.2 + idx) + i * 0.35))) : 0.2;
+            spike = Math.max(spike, p * pulse);
+          }
+        });
+        const tickLen = (isPlaying ? 3.5 : 2) + spike * (isPlaying ? (18 + energy * 22) : 6);
+        const rIn = baseR - tickLen * (spike > 0.25 ? 0.35 : 0);
+        const rOut = baseR + tickLen;
+        ctx.moveTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
+        ctx.lineTo(cx + Math.cos(a) * rOut, cy + Math.sin(a) * rOut);
+      }
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.restore();
+
+    }
+
+    function drawSilkMode(w, h, t, energy) {
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = isPlaying ? (0.65 + energy * 0.65) : 0.35;
+
+      // Vòng xoáy ánh sáng trung tâm (vortex glow) giống mẫu h2
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) {
+        const rx = 28 + i * 24;
+        const grad = ctx.createRadialGradient(cx, cy, rx * 0.25, cx, cy, rx * 1.45);
+        grad.addColorStop(0, i % 2 === 0 ? `rgba(56, 189, 248, ${0.14 + energy * 0.08})` : `rgba(139, 92, 246, ${0.13 + energy * 0.07})`);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rx * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 1.15, rx * 0.82, t * 0.15 + i * 0.7, 0, Math.PI * 2);
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.12)' : 'rgba(167, 139, 250, 0.11)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      // Các vạch tia sáng dọc mảnh (frequency shimmer)
+      for (let x = 8; x < w; x += 6) {
+        const nx = x / w;
+        const env = Math.pow(Math.sin(nx * Math.PI), 0.9);
+        const hLine = (Math.abs(Math.sin(x * 0.17 + t * 2.4)) * 28 + 6) * env * scale;
+        ctx.beginPath();
+        ctx.moveTo(x, cy - hLine);
+        ctx.lineTo(x, cy + hLine);
+        ctx.strokeStyle = x % 12 === 0 ? 'rgba(96, 165, 250, 0.14)' : 'rgba(192, 132, 252, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Nhiều lớp dải lụa trong suốt chồng lên nhau (xanh cyan, xanh dương, tím)
+      const ribbons = [
+        { amp: 36, freq: 0.021, speed: 1.5, stroke: 'rgba(125, 249, 255, 0.88)', fill: 'rgba(56, 189, 248, 0.16)', width: 1.8 },
+        { amp: 42, freq: 0.016, speed: -1.2, stroke: 'rgba(192, 132, 252, 0.85)', fill: 'rgba(147, 51, 234, 0.14)', width: 2.0 },
+        { amp: 28, freq: 0.027, speed: 2.1, stroke: 'rgba(96, 165, 250, 0.9)', fill: 'rgba(37, 99, 235, 0.14)', width: 1.5 },
+        { amp: 22, freq: 0.013, speed: -0.9, stroke: 'rgba(224, 242, 254, 0.78)', fill: 'rgba(125, 211, 252, 0.1)', width: 1.2 }
+      ];
+
+      ribbons.forEach((r, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        for (let x = 0; x <= w; x += 3) {
+          const nx = x / w;
+          const env = 0.25 + 0.75 * Math.sin(nx * Math.PI);
+          const y = cy + Math.sin(x * r.freq + t * r.speed + idx * 1.4) * r.amp * env * scale
+                      + Math.cos(x * r.freq * 0.6 - t * 1.1) * (r.amp * 0.35) * env * scale;
+          ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = r.stroke;
+        ctx.lineWidth = r.width;
+        ctx.shadowColor = r.stroke;
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+
+        ctx.lineTo(w, cy);
+        ctx.closePath();
+        ctx.fillStyle = r.fill;
+        ctx.shadowBlur = 0;
+        ctx.fill();
+      });
+
+      // Bokeh tròn xanh cyan & tím tụ dọc theo dải sóng
+      bokehDots.forEach((b, i) => {
+        if (isPlaying) {
+          b.x += b.vx;
+          if (b.x < -0.05) b.x = 1.05;
+          if (b.x > 1.05) b.x = -0.05;
+        }
+        const bx = b.x * w;
+        const by = cy + Math.sin(bx * 0.02 + t * 1.3 + i) * 18 * scale;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r * 0.78, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0
+          ? `rgba(56, 224, 255, ${b.alpha * 1.15})`
+          : `rgba(168, 85, 247, ${b.alpha * 1.1})`;
+        ctx.fill();
+      });
+
+      // Lõi sáng trắng rực ở tâm sóng
+      const core = ctx.createRadialGradient(cx + 8, cy, 0, cx + 8, cy, 42);
+      core.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+      core.addColorStop(0.28, 'rgba(125, 249, 255, 0.45)');
+      core.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = core;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    function drawPulseMode(w, h, t, energy) {
+      const cx = w / 2;
+      const midY = h / 2;
+      const ampScale = isPlaying ? (0.75 + energy * 0.75) : 0.35;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Lớp nền đen sạch + hào quang cyan mảnh quanh đường giữa
+      const beamGlow = ctx.createLinearGradient(0, midY - 22, 0, midY + 22);
+      beamGlow.addColorStop(0, 'rgba(0, 229, 255, 0)');
+      beamGlow.addColorStop(0.5, `rgba(0, 240, 255, ${0.22 + energy * 0.14})`);
+      beamGlow.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.fillStyle = beamGlow;
+      ctx.fillRect(0, midY - 22, w, 44);
+
+      // Gai điện nhọn cao vọt ở chính giữa (giống mẫu h3)
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 2) {
+        const nx = (x - cx) / (w * 0.5);
+        const centerPeak = Math.exp(-Math.pow(nx * 9.5, 2));
+        const bodyEnv = Math.exp(-Math.pow(nx * 2.5, 2));
+        const spikeWave = Math.sin(x * 0.55 + t * 14) * centerPeak * (52 * ampScale);
+        const sideWave = Math.sin(x * 0.08 + t * 6.5) * Math.cos(x * 0.035 - t * 4.2) * (24 * bodyEnv * ampScale);
+        const y = midY + spikeWave + sideWave;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#5ef2ff';
+      ctx.lineWidth = 1.8;
+      ctx.shadowColor = '#00e5ff';
+      ctx.shadowBlur = 14;
+      ctx.stroke();
+
+      // Lớp xung điện phụ lệch pha tạo độ dày sống động
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 2.5) {
+        const nx = (x - cx) / (w * 0.5);
+        const bodyEnv = Math.exp(-Math.pow(nx * 2.1, 2));
+        const jitter = Math.sin(x * 0.12 - t * 8.2) * Math.cos(x * 0.05 + t * 5.1);
+        const y = midY + jitter * (30 * bodyEnv * ampScale);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(180, 252, 255, 0.72)';
+      ctx.lineWidth = 1.2;
+      ctx.shadowColor = '#00f2ff';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+
+      // Tia sáng trắng-cyan sắc nét chạy ngang giữa màn
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      for (let x = 0; x <= w; x += 6) {
+        const jitterY = Math.sin(x * 0.18 + t * 12) * 1.6 * ampScale;
+        ctx.lineTo(x, midY + jitterY);
+      }
+      ctx.strokeStyle = '#e6fdff';
+      ctx.lineWidth = 2.0;
+      ctx.shadowColor = '#00e5ff';
+      ctx.shadowBlur = 16;
+      ctx.stroke();
+
+      // Điểm lóe sáng ở tâm xung điện
+      const flash = ctx.createRadialGradient(cx, midY, 0, cx, midY, 26);
+      flash.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+      flash.addColorStop(0.35, 'rgba(0, 238, 255, 0.35)');
+      flash.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = flash;
+      ctx.fillRect(cx - 28, midY - 28, 56, 56);
+      ctx.restore();
+    }
+
+    function renderWaveFrame() {
+      const mode = waveModes[waveModeIdx];
+      const isCanvasMode = mode === 'ring' || mode === 'silk' || mode === 'pulse';
+      if (!isCanvasMode || document.hidden || !ctx) {
+        waveRaf = null;
+        return;
+      }
+
+      const size = resizeWaveCanvas();
+      if (size) {
+        const { w, h } = size;
+        ctx.clearRect(0, 0, w, h);
+        const speed = isPlaying ? 0.032 : 0.006;
+        waveTime += speed;
+        const energy = isPlaying
+          ? 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(waveTime * 2.7)) * (0.65 + 0.35 * Math.sin(waveTime * 4.3))
+          : 0.12;
+
+        drawSmoke(w, h, mode, energy);
+        if (mode === 'ring') drawRingMode(w, h, waveTime, energy);
+        else if (mode === 'silk') drawSilkMode(w, h, waveTime, energy);
+        else if (mode === 'pulse') drawPulseMode(w, h, waveTime, energy);
+      }
+
+      waveRaf = requestAnimationFrame(renderWaveFrame);
+    }
+
+    function syncWaveLoop() {
+      const mode = waveModes[waveModeIdx];
+      const isCanvasMode = mode === 'ring' || mode === 'silk' || mode === 'pulse';
+      if (isCanvasMode && !document.hidden) {
+        if (!waveRaf) waveRaf = requestAnimationFrame(renderWaveFrame);
+      } else if (waveRaf) {
+        cancelAnimationFrame(waveRaf);
+        waveRaf = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', syncWaveLoop);
+    window.addEventListener('resize', resizeWaveCanvas);
+
+    function applyWaveMode(showLabel = false) {
+      const mode = waveModes[waveModeIdx];
+      waveModes.forEach(m => waveStage.classList.remove('mode-' + m));
+      waveStage.classList.add('mode-' + mode);
+      localStorage.setItem('cassette_wave_mode', mode);
+      if (waveModeToast && showLabel) {
+        waveModeToast.textContent = waveLabels[mode] || mode;
+        waveModeToast.classList.add('show');
+        clearTimeout(waveToastTimer);
+        waveToastTimer = setTimeout(() => waveModeToast.classList.remove('show'), 1400);
+      }
+      syncWaveLoop();
+    }
+
+    waveModeBtn.onclick = () => {
+      waveModeIdx = (waveModeIdx + 1) % waveModes.length;
+      applyWaveMode(true);
+    };
+
+    function fisherYatesShuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function getActivePlaylist() {
+      return playlists.find(p => p.id === activePlId) || playlists[0];
+    }
+
+    function buildQueue(resetIndex = true) {
+      const pl = getActivePlaylist();
+      queue = shuffleOn ? fisherYatesShuffle(pl.tracks) : pl.tracks.slice();
+      if (resetIndex) {
+        currentIndex = 0;
+        elapsed = 0;
+      }
+      render();
+    }
+
+    function updateMediaSession() {
+      if (!('mediaSession' in navigator) || !queue.length) return;
+      const track = queue[currentIndex];
+      const pl = getActivePlaylist();
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: track.artist,
+          album: pl.name
+        });
+        navigator.mediaSession.setActionHandler('play', () => togglePlay(true));
+        navigator.mediaSession.setActionHandler('pause', () => togglePlay(false));
+        navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
+        navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
+      } catch (e) {}
+    }
+
+    function render() {
+      const pl = getActivePlaylist();
+      const track = queue[currentIndex];
+      cassetteName.textContent = pl.name.toUpperCase();
+      lcdCounter.textContent = `${pl.tracks.length} bài`;
+      shuffleBtn.classList.toggle('active', shuffleOn);
+
+      if (track) {
+        trackTitle.textContent = track.title;
+        trackMeta.textContent = `${track.artist} · ${pl.name}`;
+        trackPos.textContent = `${currentIndex + 1} / ${queue.length}`;
+        timeCur.textContent = fmtTime(elapsed);
+        timeDur.textContent = fmtTime(track.duration);
+        const pct = Math.min(100, (elapsed / track.duration) * 100);
+        progressFill.style.width = `${pct}%`;
+      }
+
+      lcdStatus.textContent = isPlaying ? '▶ ĐANG PHÁT' : '⏸ TẠM DỪNG';
+      centerBtn.textContent = isPlaying ? 'DỪNG' : 'PHÁT';
+      waveStage.classList.toggle('playing', isPlaying);
+      updateMediaSession();
+    }
+
+    function showPlaylistsView() {
+      sheetTitle.textContent = 'Danh sách Playlist';
+      backToPlsBtn.style.display = 'none';
+      libraryBody.innerHTML = '';
+
+      playlists.forEach(pl => {
+        const card = document.createElement('div');
+        card.className = 'pl-card' + (pl.id === activePlId ? ' active' : '');
+        card.innerHTML = `
+          <div>
+            <div class="queue-title">${pl.name}</div>
+            <div class="queue-sub">${pl.tracks.length} bài hát</div>
+          </div>
+          <span style="font-size:18px;">›</span>
+        `;
+        card.onclick = () => showTracksView(pl.id);
+        libraryBody.appendChild(card);
+      });
+    }
+
+    function showTracksView(plId) {
+      const pl = playlists.find(p => p.id === plId) || getActivePlaylist();
+      const isCurrentPl = pl.id === activePlId;
+      const tracks = isCurrentPl ? queue : pl.tracks;
+      sheetTitle.textContent = `${pl.name} (${pl.tracks.length})`;
+      backToPlsBtn.style.display = 'inline-flex';
+      libraryBody.innerHTML = '';
+
+      tracks.forEach((t, idx) => {
+        const isCurrent = isCurrentPl && idx === currentIndex;
+        const row = document.createElement('div');
+        row.className = 'queue-item' + (isCurrent ? ' current' : '');
+        row.draggable = true;
+        row.dataset.index = idx;
+
+        row.innerHTML = `
+          <span class="queue-num">${String(idx + 1).padStart(2, '0')}</span>
+          <div class="queue-info">
+            <div class="queue-title">${t.title}</div>
+            <div class="queue-sub">${t.artist}</div>
+          </div>
+          <span class="queue-num">${fmtTime(t.duration)}</span>
+          <span class="drag-handle" title="Kéo để xếp lại vị trí">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle>
+              <circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle>
+              <circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle>
+            </svg>
+          </span>
+        `;
+
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.drag-handle')) return;
+          if (!isCurrentPl) {
+            activePlId = pl.id;
+            queue = shuffleOn ? fisherYatesShuffle(pl.tracks) : pl.tracks.slice();
+            const found = queue.findIndex(item => item.id === t.id);
+            currentIndex = found >= 0 ? found : 0;
+          } else {
+            currentIndex = idx;
+          }
+          elapsed = 0;
+          togglePlay(true);
+          libraryModal.classList.remove('open');
+        });
+
+        row.addEventListener('dragstart', (e) => {
+          dragSrcIndex = idx;
+          row.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        row.addEventListener('dragend', () => {
+          row.classList.remove('dragging');
+          document.querySelectorAll('.queue-item').forEach(el => el.classList.remove('drag-over'));
+        });
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          row.classList.add('drag-over');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.classList.remove('drag-over');
+          if (dragSrcIndex === null || dragSrcIndex === idx) return;
+          const currentTrackId = isCurrentPl ? queue[currentIndex]?.id : null;
+          const [moved] = tracks.splice(dragSrcIndex, 1);
+          tracks.splice(idx, 0, moved);
+          if (isCurrentPl) {
+            currentIndex = tracks.findIndex(item => item.id === currentTrackId);
+          } else {
+            localStorage.setItem('cassette_playlists', JSON.stringify(playlists));
+          }
+          dragSrcIndex = null;
+          showTracksView(pl.id);
+          render();
+        });
+
+        libraryBody.appendChild(row);
+      });
+    }
+
+    function togglePlay(forceState) {
+      isPlaying = typeof forceState === 'boolean' ? forceState : !isPlaying;
+      if (isPlaying) {
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => {
+          const track = queue[currentIndex];
+          if (!track) return;
+          elapsed += 1;
+          if (elapsed >= track.duration) {
+            nextTrack();
+          } else {
+            render();
+          }
+        }, 1000);
+      } else {
+        if (timer) clearInterval(timer);
+        timer = null;
+      }
+      render();
+    }
+
+    function nextTrack() {
+      if (!queue.length) return;
+      currentIndex = (currentIndex + 1) % queue.length;
+      elapsed = 0;
+      render();
+    }
+
+    function prevTrack() {
+      if (!queue.length) return;
+      if (elapsed > 5) {
+        elapsed = 0;
+      } else {
+        currentIndex = (currentIndex - 1 + queue.length) % queue.length;
+        elapsed = 0;
+      }
+      render();
+    }
+
+    centerBtn.onclick = () => togglePlay();
+    document.getElementById('nextBtn').onclick = nextTrack;
+    document.getElementById('prevBtn').onclick = prevTrack;
+
+    shuffleBtn.onclick = () => {
+      shuffleOn = !shuffleOn;
+      buildQueue(true);
+    };
+
+    progressBar.onclick = (e) => {
+      const track = queue[currentIndex];
+      if (!track) return;
+      const rect = progressBar.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      elapsed = Math.floor(track.duration * ratio);
+      render();
+    };
+
+    document.getElementById('openLibraryBtn').onclick = () => {
+      showPlaylistsView();
+      libraryModal.classList.add('open');
+    };
+    document.getElementById('closeLibraryBtn').onclick = () => {
+      libraryModal.classList.remove('open');
+    };
+    backToPlsBtn.onclick = showPlaylistsView;
+
+    document.getElementById('openAddBtn').onclick = () => {
+      document.getElementById('addModal').classList.add('open');
+    };
+    document.getElementById('closeAddBtn').onclick = () => {
+      document.getElementById('addModal').classList.remove('open');
+    };
+
+    document.getElementById('savePlBtn').onclick = () => {
+      const name = document.getElementById('plNameInput').value.trim() || `Playlist ${playlists.length + 1}`;
+      const url = document.getElementById('plUrlInput').value.trim();
+      if (!url) return;
+      const newPl = {
+        id: 'pl-' + Date.now(),
+        name,
+        url,
+        tracks: [
+          { id: 'n1', title: `${name} — Bài 01`, artist: 'YouTube Audio Stream', duration: 210 },
+          { id: 'n2', title: `${name} — Bài 02`, artist: 'YouTube Audio Stream', duration: 235 },
+          { id: 'n3', title: `${name} — Bài 03`, artist: 'YouTube Audio Stream', duration: 198 },
+          { id: 'n4', title: `${name} — Bài 04`, artist: 'YouTube Audio Stream', duration: 224 }
+        ]
+      };
+      playlists.push(newPl);
+      localStorage.setItem('cassette_playlists', JSON.stringify(playlists));
+      activePlId = newPl.id;
+      document.getElementById('plNameInput').value = '';
+      document.getElementById('plUrlInput').value = '';
+      document.getElementById('addModal').classList.remove('open');
+      buildQueue(true);
+      showPlaylistsView();
+    };
+
+    applyWaveMode();
+    buildQueue(true);
+  </script>
+</body>
+</html>
