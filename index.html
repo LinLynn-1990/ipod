@@ -466,12 +466,12 @@
     .click-wheel::before {
       content: "";
       position: absolute;
-      top: 6px;
-      left: 20px;
-      right: 20px;
-      height: 44%;
+      top: -12px;
+      left: -6px;
+      right: -6px;
+      height: 52%;
       border-radius: 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.04) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 65%, rgba(255, 255, 255, 0) 100%);
       pointer-events: none;
     }
 
@@ -702,6 +702,79 @@
 
     .pl-card .queue-sub { color: #364e63; }
 
+    .pl-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pl-mini-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(22, 40, 56, 0.2);
+      background: rgba(255, 255, 255, 0.45);
+      color: #162838;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .pl-mini-btn:active {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .pl-mini-btn.danger {
+      color: #8f1d1d;
+      background: rgba(255, 232, 232, 0.75);
+      border-color: rgba(143, 29, 29, 0.25);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 18px;
+      color: #9fa0ad;
+      font-size: 13px;
+      line-height: 1.6;
+      border: 1px dashed #32323a;
+      border-radius: 16px;
+    }
+
+    .confirm-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .btn-ghost {
+      flex: 1;
+      background: #1b1b21;
+      border: 1px solid #34343e;
+      color: #e8e8ee;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      flex: 1;
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     .queue-item {
       padding: 11px 12px;
       border-radius: 14px;
@@ -924,69 +997,68 @@
         </button>
       </div>
       <div class="note">
-        Dán link playlist YouTube của bạn vào đây để lưu vào máy. Ở bản demo này, app sẽ tạo danh sách mẫu để bạn thử cảm giác trộn, kéo xếp bài và chuyển bài; khi nối backend <code>yt-dlp</code> thật sẽ kéo tự động cả trăm bài & phát tiếng siêu nhẹ (~50 MB/giờ).
+        Dán link playlist YouTube để kéo đủ toàn bộ bài thật và phát tiếng nhẹ (~45–55 MB/giờ) khi tắt màn hình trên iPhone.
       </div>
-      <input class="input-field" id="plNameInput" type="text" placeholder="Tên playlist (vd: Nhạc đi phượt)" />
+      <input class="input-field" id="apiBaseInput" type="url" placeholder="Địa chỉ server nhạc (để trống nếu chạy chung với server.py)" />
+      <input class="input-field" id="plNameInput" type="text" placeholder="Tên playlist (để trống sẽ tự lấy tên từ YouTube)" />
       <input class="input-field" id="plUrlInput" type="url" placeholder="https://www.youtube.com/playlist?list=..." />
-      <button class="action-btn-save" id="savePlBtn" style="margin-top:4px;">Lưu playlist này</button>
+      <div class="note" id="addStatusMsg" style="color:#ffe285; display:none;"></div>
+      <button class="action-btn-save" id="savePlBtn" style="margin-top:4px;">Lấy nhạc & lưu playlist</button>
     </div>
   </div>
 
-  <script>
-    const defaultPlaylists = [
-      {
-        id: 'pl-1',
-        name: 'Đi đường đêm',
-        url: 'https://youtube.com/playlist?list=DEMO_CHILL_NIGHT',
-        tracks: [
-          { id: 't1', title: 'Đêm Mưa Nghe Nhạc Cũ', artist: 'Acoustic Chill', duration: 225 },
-          { id: 't2', title: 'Gió Biển Chiều Cuối Tuần', artist: 'Lo-Fi Radio', duration: 198 },
-          { id: 't3', title: 'Đèn Đường Và Ly Cà Phê', artist: 'Indie Saigon', duration: 242 },
-          { id: 't4', title: 'Chuyến Xe Khởi Hành Sớm', artist: 'Acoustic Session', duration: 214 },
-          { id: 't5', title: 'Phố Cũ Tháng Mười Hai', artist: 'Ballad Việt', duration: 261 },
-          { id: 't6', title: 'Mây Trôi Trên Đỉnh Đồi', artist: 'Chill Out', duration: 188 },
-          { id: 't7', title: 'Khoảng Lặng Giữa Phố Đông', artist: 'Piano Cover', duration: 230 },
-          { id: 't8', title: 'Nắng Nhẹ Qua Hàng Cây', artist: 'Morning Acoustic', duration: 205 },
-          { id: 't9', title: 'Đường Về Nhà Xa Dần', artist: 'Lo-Fi Beats', duration: 192 },
-          { id: 't10', title: 'Bản Nhạc Không Tên Số 4', artist: 'Guitar Solo', duration: 248 },
-          { id: 't11', title: 'Chiều Tà Trên Cầu Sông', artist: 'Indie Mix', duration: 219 },
-          { id: 't12', title: 'Hẹn Nhau Ở Mùa Khác', artist: 'Acoustic Chill', duration: 237 }
-        ]
-      },
-      {
-        id: 'pl-2',
-        name: 'Dã ngoại sáng',
-        url: 'https://youtube.com/playlist?list=DEMO_ROADTRIP',
-        tracks: [
-          { id: 'r1', title: 'Sáng Nay Đi Xa Thôi', artist: 'Folk Việt', duration: 201 },
-          { id: 'r2', title: 'Bầu Trời Xanh Không Mây', artist: 'Pop Acoustic', duration: 215 },
-          { id: 'r3', title: 'Nắng Gió Cao Nguyên', artist: 'Travel Mix', duration: 234 },
-          { id: 'r4', title: 'Đồi Thông Gió Hát', artist: 'Guitar Chill', duration: 222 },
-          { id: 'r5', title: 'Cà Phê Đen Không Đường', artist: 'Morning Vibes', duration: 195 },
-          { id: 'r6', title: 'Đường Đèo Lộng Gió', artist: 'Roadtrip Audio', duration: 249 }
-        ]
-      },
-      {
-        id: 'pl-3',
-        name: 'Nhạc làm việc',
-        url: 'https://youtube.com/playlist?list=DEMO_FOCUS',
-        tracks: [
-          { id: 'f1', title: 'Deep Focus Rain 01', artist: 'Ambient Lab', duration: 300 },
-          { id: 'f2', title: 'Soft Rhodes Instrumental', artist: 'Study Lo-Fi', duration: 240 },
-          { id: 'f3', title: 'Vinyl Crackles & Keys', artist: 'Lo-Fi Tape', duration: 265 },
-          { id: 'f4', title: 'Late Night Coding', artist: 'Synth Chill', duration: 280 }
-        ]
-      }
-    ];
 
-    let playlists = JSON.parse(localStorage.getItem('cassette_playlists') || 'null') || defaultPlaylists;
-    let activePlId = playlists[0].id;
+  <!-- Modal Đổi tên Playlist -->
+  <div class="modal-backdrop" id="renameModal">
+    <div class="sheet" style="min-height:auto;">
+      <div class="sheet-head">
+        <span>Đổi tên Playlist</span>
+        <button class="circle-icon-btn" id="closeRenameBtn" title="Đóng" aria-label="Đóng">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <input class="input-field" id="renameInput" type="text" placeholder="Nhập tên playlist mới" />
+      <div class="confirm-row">
+        <button class="btn-ghost" id="cancelRenameBtn">Hủy</button>
+        <button class="action-btn-save" id="saveRenameBtn" style="flex:1;">Lưu tên</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Xác nhận Xóa Playlist (Yes / No) -->
+  <div class="modal-backdrop" id="confirmDeleteModal">
+    <div class="sheet" style="min-height:auto;">
+      <div class="sheet-head">
+        <span>Xác nhận xoá</span>
+      </div>
+      <div class="note" id="confirmDeleteText">
+        Bạn có chắc muốn xoá playlist này không?
+      </div>
+      <div class="confirm-row">
+        <button class="btn-ghost" id="cancelDeleteBtn">Không</button>
+        <button class="btn-danger" id="confirmDeleteYesBtn">Có, xoá</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audioPlayer" playsinline preload="none"></audio>
+  <script>
+    const STORAGE_KEY = 'cassette_playlists_v2';
+    const defaultPlaylists = [];
+
+    let playlists = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || defaultPlaylists;
+    let activePlId = playlists.length ? playlists[0].id : null;
     let shuffleOn = true;
     let queue = [];
     let currentIndex = 0;
     let isPlaying = false;
     let elapsed = 0;
     let timer = null;
+    let pendingDeleteId = null;
+    let pendingRenameId = null;
     let dragSrcIndex = null;
 
     const waveModes = ['ring', 'silk', 'pulse', 'bars', 'dots', 'ribbon'];
@@ -1481,12 +1553,26 @@
       return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
     }
 
+    function savePlaylists() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(playlists));
+    }
+
     function getActivePlaylist() {
+      if (!playlists.length) return null;
       return playlists.find(p => p.id === activePlId) || playlists[0];
     }
 
     function buildQueue(resetIndex = true) {
       const pl = getActivePlaylist();
+      if (!pl) {
+        queue = [];
+        currentIndex = 0;
+        elapsed = 0;
+        isPlaying = false;
+        if (timer) { clearInterval(timer); timer = null; }
+        render();
+        return;
+      }
       queue = shuffleOn ? fisherYatesShuffle(pl.tracks) : pl.tracks.slice();
       if (resetIndex) {
         currentIndex = 0;
@@ -1515,9 +1601,25 @@
     function render() {
       const pl = getActivePlaylist();
       const track = queue[currentIndex];
+      shuffleBtn.classList.toggle('active', shuffleOn);
+
+      if (!pl) {
+        cassetteName.textContent = 'CHƯA CÓ PLAYLIST';
+        lcdCounter.textContent = '0 bài';
+        trackTitle.textContent = 'Danh sách đang trống';
+        trackMeta.textContent = 'Bấm nút danh sách (⋮≡) để dán link playlist';
+        trackPos.textContent = '0 / 0';
+        timeCur.textContent = '00:00';
+        timeDur.textContent = '00:00';
+        progressFill.style.width = '0%';
+        lcdStatus.textContent = '⏸ CHỜ NHẠC';
+        centerBtn.textContent = 'PHÁT';
+        waveStage.classList.remove('playing');
+        return;
+      }
+
       cassetteName.textContent = pl.name.toUpperCase();
       lcdCounter.textContent = `${pl.tracks.length} bài`;
-      shuffleBtn.classList.toggle('active', shuffleOn);
 
       if (track) {
         trackTitle.textContent = track.title;
@@ -1540,17 +1642,50 @@
       backToPlsBtn.style.display = 'none';
       libraryBody.innerHTML = '';
 
+      if (!playlists.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Chưa có playlist nào trong máy. Bấm nút icon đường link ở góc trên phải để dán link YouTube mới nhé!';
+        libraryBody.appendChild(empty);
+        return;
+      }
+
       playlists.forEach(pl => {
         const card = document.createElement('div');
         card.className = 'pl-card' + (pl.id === activePlId ? ' active' : '');
         card.innerHTML = `
-          <div>
+          <div style="min-width:0; flex:1;">
             <div class="queue-title">${pl.name}</div>
             <div class="queue-sub">${pl.tracks.length} bài hát</div>
           </div>
-          <span style="font-size:18px;">›</span>
+          <div class="pl-actions">
+            <button class="pl-mini-btn" data-action="rename" title="Đổi tên playlist" aria-label="Đổi tên">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+            </button>
+            <button class="pl-mini-btn danger" data-action="delete" title="Xoá playlist" aria-label="Xoá">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+              </svg>
+            </button>
+          </div>
         `;
-        card.onclick = () => showTracksView(pl.id);
+        card.onclick = (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (btn) {
+            e.stopPropagation();
+            if (btn.dataset.action === 'rename') openRenameModal(pl.id);
+            if (btn.dataset.action === 'delete') openDeleteModal(pl.id);
+            return;
+          }
+          showTracksView(pl.id);
+        };
         libraryBody.appendChild(card);
       });
     }
@@ -1625,7 +1760,7 @@
           if (isCurrentPl) {
             currentIndex = tracks.findIndex(item => item.id === currentTrackId);
           } else {
-            localStorage.setItem('cassette_playlists', JSON.stringify(playlists));
+            savePlaylists();
           }
           dragSrcIndex = null;
           showTracksView(pl.id);
@@ -1636,23 +1771,71 @@
       });
     }
 
+    const audioPlayer = document.getElementById('audioPlayer');
+    const apiBaseInput = document.getElementById('apiBaseInput');
+    const addStatusMsg = document.getElementById('addStatusMsg');
+    const API_BASE_KEY = 'cassette_api_base';
+
+    function getApiBase() {
+      const saved = (localStorage.getItem(API_BASE_KEY) || '').trim().replace(/\/$/, '');
+      if (saved) return saved;
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        if (!location.hostname.includes('googleusercontent') && !location.hostname.includes('canvas')) {
+          return location.origin;
+        }
+      }
+      return '';
+    }
+
+    function loadCurrentAudio(autoPlay = false) {
+      const track = queue[currentIndex];
+      if (!track) return;
+      const base = getApiBase();
+      if (!base) return;
+      const src = `${base}/api/stream?id=${encodeURIComponent(track.id)}`;
+      if (audioPlayer.dataset.trackId !== track.id) {
+        audioPlayer.src = src;
+        audioPlayer.dataset.trackId = track.id;
+      }
+      if (autoPlay) {
+        audioPlayer.play().catch(() => {});
+      }
+    }
+
+    audioPlayer.addEventListener('timeupdate', () => {
+      elapsed = Math.floor(audioPlayer.currentTime || 0);
+      const track = queue[currentIndex];
+      if (track && Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+        track.duration = Math.floor(audioPlayer.duration);
+      }
+      render();
+    });
+
+    audioPlayer.addEventListener('ended', () => {
+      nextTrack();
+    });
+
     function togglePlay(forceState) {
+      if (!queue.length) return;
       isPlaying = typeof forceState === 'boolean' ? forceState : !isPlaying;
+      const base = getApiBase();
       if (isPlaying) {
-        if (timer) clearInterval(timer);
-        timer = setInterval(() => {
-          const track = queue[currentIndex];
-          if (!track) return;
-          elapsed += 1;
-          if (elapsed >= track.duration) {
-            nextTrack();
-          } else {
-            render();
-          }
-        }, 1000);
+        if (base) {
+          if (timer) { clearInterval(timer); timer = null; }
+          loadCurrentAudio(true);
+        } else {
+          if (timer) clearInterval(timer);
+          timer = setInterval(() => {
+            const track = queue[currentIndex];
+            if (!track) return;
+            elapsed += 1;
+            if (elapsed >= (track.duration || 180)) nextTrack();
+            else render();
+          }, 1000);
+        }
       } else {
-        if (timer) clearInterval(timer);
-        timer = null;
+        audioPlayer.pause();
+        if (timer) { clearInterval(timer); timer = null; }
       }
       render();
     }
@@ -1661,6 +1844,8 @@
       if (!queue.length) return;
       currentIndex = (currentIndex + 1) % queue.length;
       elapsed = 0;
+      audioPlayer.dataset.trackId = '';
+      if (isPlaying) loadCurrentAudio(true);
       render();
     }
 
@@ -1668,9 +1853,12 @@
       if (!queue.length) return;
       if (elapsed > 5) {
         elapsed = 0;
+        if (audioPlayer.src) audioPlayer.currentTime = 0;
       } else {
         currentIndex = (currentIndex - 1 + queue.length) % queue.length;
         elapsed = 0;
+        audioPlayer.dataset.trackId = '';
+        if (isPlaying) loadCurrentAudio(true);
       }
       render();
     }
@@ -1689,7 +1877,10 @@
       if (!track) return;
       const rect = progressBar.getBoundingClientRect();
       const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      elapsed = Math.floor(track.duration * ratio);
+      elapsed = Math.floor((track.duration || 180) * ratio);
+      if (audioPlayer.src && Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+        audioPlayer.currentTime = audioPlayer.duration * ratio;
+      }
       render();
     };
 
@@ -1703,33 +1894,115 @@
     backToPlsBtn.onclick = showPlaylistsView;
 
     document.getElementById('openAddBtn').onclick = () => {
+      apiBaseInput.value = localStorage.getItem(API_BASE_KEY) || '';
+      addStatusMsg.style.display = 'none';
       document.getElementById('addModal').classList.add('open');
     };
     document.getElementById('closeAddBtn').onclick = () => {
       document.getElementById('addModal').classList.remove('open');
     };
 
-    document.getElementById('savePlBtn').onclick = () => {
-      const name = document.getElementById('plNameInput').value.trim() || `Playlist ${playlists.length + 1}`;
+    document.getElementById('savePlBtn').onclick = async () => {
+      const customBase = apiBaseInput.value.trim().replace(/\/$/, '');
+      if (customBase) localStorage.setItem(API_BASE_KEY, customBase);
       const url = document.getElementById('plUrlInput').value.trim();
+      const customName = document.getElementById('plNameInput').value.trim();
       if (!url) return;
-      const newPl = {
-        id: 'pl-' + Date.now(),
-        name,
-        url,
-        tracks: [
-          { id: 'n1', title: `${name} — Bài 01`, artist: 'YouTube Audio Stream', duration: 210 },
-          { id: 'n2', title: `${name} — Bài 02`, artist: 'YouTube Audio Stream', duration: 235 },
-          { id: 'n3', title: `${name} — Bài 03`, artist: 'YouTube Audio Stream', duration: 198 },
-          { id: 'n4', title: `${name} — Bài 04`, artist: 'YouTube Audio Stream', duration: 224 }
-        ]
-      };
-      playlists.push(newPl);
-      localStorage.setItem('cassette_playlists', JSON.stringify(playlists));
-      activePlId = newPl.id;
-      document.getElementById('plNameInput').value = '';
-      document.getElementById('plUrlInput').value = '';
-      document.getElementById('addModal').classList.remove('open');
+
+      const base = getApiBase();
+      if (!base) {
+        addStatusMsg.textContent = 'Chưa có địa chỉ server nhạc (server.py). Hãy chạy server.py trên MacBook hoặc đưa lên Render rồi dán URL vào ô trên.';
+        addStatusMsg.style.display = 'block';
+        return;
+      }
+
+      const saveBtn = document.getElementById('savePlBtn');
+      saveBtn.disabled = true;
+      addStatusMsg.textContent = 'Đang kéo toàn bộ bài hát từ YouTube...';
+      addStatusMsg.style.display = 'block';
+
+      try {
+        const res = await fetch(`${base}/api/playlist?url=${encodeURIComponent(url)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Không lấy được playlist');
+
+        const newPl = {
+          id: 'pl-' + Date.now(),
+          name: customName || data.title || `Playlist ${playlists.length + 1}`,
+          url,
+          tracks: data.tracks
+        };
+        playlists.push(newPl);
+        savePlaylists();
+        activePlId = newPl.id;
+        document.getElementById('plNameInput').value = '';
+        document.getElementById('plUrlInput').value = '';
+        addStatusMsg.style.display = 'none';
+        document.getElementById('addModal').classList.remove('open');
+        buildQueue(true);
+        showPlaylistsView();
+      } catch (err) {
+        addStatusMsg.textContent = 'Lỗi: ' + (err.message || 'Không kết nối được server nhạc.');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    };
+
+        const renameModal = document.getElementById('renameModal');
+    const renameInput = document.getElementById('renameInput');
+    const confirmDeleteModal = document.getElementById('confirmDeleteModal');
+    const confirmDeleteText = document.getElementById('confirmDeleteText');
+
+    function openRenameModal(plId) {
+      const pl = playlists.find(p => p.id === plId);
+      if (!pl) return;
+      pendingRenameId = plId;
+      renameInput.value = pl.name;
+      renameModal.classList.add('open');
+      setTimeout(() => renameInput.focus(), 50);
+    }
+
+    function closeRenameModal() {
+      pendingRenameId = null;
+      renameModal.classList.remove('open');
+    }
+
+    document.getElementById('closeRenameBtn').onclick = closeRenameModal;
+    document.getElementById('cancelRenameBtn').onclick = closeRenameModal;
+    document.getElementById('saveRenameBtn').onclick = () => {
+      const pl = playlists.find(p => p.id === pendingRenameId);
+      const newName = renameInput.value.trim();
+      if (pl && newName) {
+        pl.name = newName;
+        savePlaylists();
+        showPlaylistsView();
+        render();
+      }
+      closeRenameModal();
+    };
+
+    function openDeleteModal(plId) {
+      const pl = playlists.find(p => p.id === plId);
+      if (!pl) return;
+      pendingDeleteId = plId;
+      confirmDeleteText.textContent = `Bạn có chắc muốn xoá playlist "${pl.name}" khỏi máy không?`;
+      confirmDeleteModal.classList.add('open');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      confirmDeleteModal.classList.remove('open');
+    }
+
+    document.getElementById('cancelDeleteBtn').onclick = closeDeleteModal;
+    document.getElementById('confirmDeleteYesBtn').onclick = () => {
+      if (!pendingDeleteId) return;
+      playlists = playlists.filter(p => p.id !== pendingDeleteId);
+      if (activePlId === pendingDeleteId) {
+        activePlId = playlists.length ? playlists[0].id : null;
+      }
+      savePlaylists();
+      closeDeleteModal();
       buildQueue(true);
       showPlaylistsView();
     };
