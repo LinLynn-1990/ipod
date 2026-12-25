@@ -87,7 +87,7 @@ def stream_audio(request: Request, id: str = Query(..., description="YouTube vid
     # Ưu tiên m4a (AAC) nhẹ ~45-55 MB/giờ và tương thích gốc 100% với Safari iOS
     cookies_path = BASE_DIR / "cookies.txt"
     env_cookies = os.environ.get("YOUTUBE_COOKIES", "").strip()
-    if env_cookies and not cookies_path.exists():
+    if env_cookies:
         try:
             cookies_path.write_text(env_cookies, encoding="utf-8")
         except Exception:
@@ -96,29 +96,38 @@ def stream_audio(request: Request, id: str = Query(..., description="YouTube vid
     base_opts = {
         "quiet": True,
         "no_warnings": True,
-        "format": "bestaudio[ext=m4a]/bestaudio/best",
         "noplaylist": True,
         "geo_bypass": True,
     }
     if cookies_path.exists():
         base_opts["cookiefile"] = str(cookies_path)
 
-    client_attempts = [
-        {"youtube": {"player_client": ["android", "web"]}},
-        {"youtube": {"player_client": ["ios", "web"]}},
-        {"youtube": {"player_client": ["mweb"]}},
-        {"youtube": {"player_client": ["tv_embedded"]}},
+    # Thử từ định dạng audio nhẹ nhất đến tự chọn bất kỳ định dạng nào YouTube trả về
+    attempts = [
+        {"format": "bestaudio[ext=m4a]/bestaudio/best"},
+        {"format": "bestaudio/best/worst"},
+        {"format": "best/worst", "extractor_args": {"youtube": {"player_client": ["web"]}}},
+        {"extractor_args": {"youtube": {"player_client": ["android", "web"]}}},
     ]
     info = None
     last_err = None
-    for ext_args in client_attempts:
+    for extra in attempts:
         opts = dict(base_opts)
-        opts["extractor_args"] = ext_args
+        opts.update(extra)
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(video_url, download=False)
             if info and info.get("url"):
                 break
+            if info and info.get("formats"):
+                # Tự chọn luồng audio tốt nhất có URL trực tiếp
+                fmts = [fm for fm in info["formats"] if fm.get("url")]
+                audio_fmts = [fm for fm in fmts if fm.get("acodec") != "none"]
+                chosen = audio_fmts[-1] if audio_fmts else (fmts[-1] if fmts else None)
+                if chosen:
+                    info = dict(info)
+                    info["url"] = chosen["url"]
+                    break
         except Exception as exc:
             last_err = exc
             info = None
